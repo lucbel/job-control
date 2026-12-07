@@ -1,36 +1,37 @@
-# Plan técnico de job-control (resumen)
+# job-control technical plan (summary)
 
-Resumen del plan técnico completo, escrito el 7 de diciembre de 2026. La versión completa y comentable vive en el documento de Claude Docs del proyecto.
+Summary of the full technical plan, written on 7 December 2026.
 
-## Decisiones confirmadas
+## Confirmed decisions
 
-- Multiusuario con registro abierto: verificación de email, captcha (Cloudflare Turnstile), límite de altas por IP, rol `admin`, RGPD (privacidad, exportar y borrar cuenta).
-- Servidor propio: Ubuntu, 32 GB de RAM, Nginx 1.24 ya sirviendo otras apps en 80/443, Docker 29.6.2 y Compose v5.3.1. Puerto 3000 libre. Ya existe un PostgreSQL del sistema en 127.0.0.1:5432, así que el de job-control va en Docker sin publicar puerto.
-- DNS en GoDaddy: registro A `job-control` creado a mano.
-- Correo saliente desde jobcontrol@moifi.com por el servidor de correo propio (587, STARTTLS). Revisar SPF, DKIM, DMARC y PTR.
-- Proxy: Nginx en el host + Certbot, hacia `127.0.0.1:3000`.
+- Multi-user with open registration: email verification, captcha (Cloudflare Turnstile), sign-up rate limit per IP, `admin` role, GDPR (privacy policy, account export and deletion).
+- Language: the application UI and all documentation are in English.
+- Own server: Ubuntu, 32 GB RAM, Nginx 1.24 already serving other apps on 80/443, Docker 29.6.2 and Compose v5.3.1. Port 3000 is free. A system PostgreSQL already listens on 127.0.0.1:5432, so job-control's database runs in Docker without publishing a host port.
+- DNS on GoDaddy: an `A` record `job-control`, created by hand.
+- Outgoing email from jobcontrol@moifi.com through the server's own mail server (port 587, STARTTLS). Check SPF, DKIM, DMARC and PTR.
+- Proxy: Nginx on the host plus Certbot, forwarding to `127.0.0.1:3000`.
 
 ## Stack
 
 Next.js (App Router) + TypeScript, Tailwind + shadcn/ui, PostgreSQL 17, Drizzle ORM, Better Auth, Zod, Docker Compose (app + db).
 
-## Modelo de datos (núcleo)
+## Data model (core)
 
-Enums: `process_status` (guardada, aplicada, en revisión, entrevistando, prueba técnica, oferta recibida, negociando, contratado, rechazado, retirado, oferta cerrada), `contract_type` (freelance, contract), `contract_time_type` (full_time, partial), `wfh_policy` (remote, hybrid, on_site), `interview_type`, `feedback_source`.
+Enums: `process_status` (saved, applied, in_review, interviewing, technical_test, offer_received, negotiating, hired, rejected, withdrawn, offer_closed), `contract_type` (freelance, contract), `contract_time_type` (full_time, partial), `wfh_policy` (remote, hybrid, on_site), `interview_type`, `feedback_source`.
 
-Tablas: `user` y tablas de Better Auth, `company`, `job_process`, `process_status_history`, `interview`, `feedback`, `contact` + `process_contact`, `attachment`.
+Tables: `user` and the Better Auth tables, `company`, `job_process`, `process_status_history`, `interview`, `feedback`, `contact` + `process_contact`, `attachment`.
 
-`job_process`: título, empresa, enlace, origen, estado, `contract_type`, `contract_time_type`, `wfh_policy`, días presenciales (si hybrid), ubicación, `daily_rate` (solo freelance), `annual_gross_salary` (solo contract), moneda (EUR por defecto), fechas de inicio y fin opcionales, fecha de aplicación, fecha límite, prioridad, interés, descripción, notas, archivado. Una restricción CHECK impide rellenar el campo de remuneración que no corresponde.
+`job_process`: job title, company, link, source, status, `contract_type`, `contract_time_type`, `wfh_policy`, on-site days per week (if hybrid), location, `daily_rate` (freelance only), `annual_gross_salary` (contract only), currency (EUR by default), optional contract start and end dates, application date, deadline, priority, interest, description, notes, archived. A CHECK constraint prevents filling the compensation field that does not apply.
 
-Adjuntos (CV, carta de presentación, descripción de la oferta): volumen Docker `/data/uploads`, descarga autenticada a través de la app, 10 MB por fichero, 100 MB por usuario.
+Attachments (CV, cover letter, job description): Docker volume `/data/uploads`, authenticated download through the app, 10 MB per file, 100 MB per user.
 
-## Pantallas
+## Screens
 
-Login y registro, procesos activos (filtros por estado, wfh_policy, tipo de contrato, jornada), tablero (fase 2), nuevo/editar proceso, detalle (resumen, entrevistas, feedback, contactos, documentos, historial), calendario de entrevistas, empresas y contactos, ajustes.
+Sign up and login, active processes (filters by status, wfh_policy, contract type, contract time type), board (phase 2), new/edit process, process detail (summary, interviews, feedback, contacts, documents, history), interview calendar, companies and contacts, settings.
 
-## Fases
+## Phases
 
-0. Base: repo, Next.js, Compose con PostgreSQL, esquema y migraciones, registro y login con verificación de email y captcha, email, despliegue con HTTPS.
-1. MVP: procesos, lista con filtros, detalle con entrevistas, feedback, contactos, adjuntos y cambio de estado con historial.
-2. Tablero, calendario, PWA, exportar CSV, comparador de salarios.
-3. Recordatorios por email, estadísticas, login con Google y 2FA.
+0. Base: repo, Next.js, Compose with PostgreSQL, schema and migrations, sign-up and login with email verification and captcha, email, deployment with HTTPS.
+1. MVP: processes, filtered list, detail with interviews, feedback, contacts, attachments and status changes with history.
+2. Board, calendar, PWA, CSV export, salary comparison.
+3. Email reminders, statistics, Google login and 2FA.

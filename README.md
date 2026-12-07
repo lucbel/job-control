@@ -1,5 +1,7 @@
 # job-control
 
-Aplicación web (adaptable a móvil y ordenador, instalable como PWA) para controlar ofertas de trabajo y todo el proceso de selección hasta la contratación. Multiusuario con registro abierto. Se aloja en https://job-control.moifi.com.
+A responsive web app (works on mobile and desktop, installable as a PWA) to track job offers and the whole hiring process through to getting hired. Multi-user with open registration. Hosted at https://job-control.moifi.com.
 
-Estado: fase de plan. Aún no hay código. Ver [docs/plan.md](docs/plan.md).
+Status: planning. There is no code yet. See [docs/plan.md](docs/plan.md).
+
+Language: the application UI and all documentation are in English.
