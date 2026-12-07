@@ -1,0 +1,43 @@
+# Production stack for job-control. Nginx runs on the host and proxies to 127.0.0.1:3000.
+# Usage: cp .env.example .env  (fill it in)  &&  docker compose up -d --build
+services:
+  app:
+    build: .
+    image: ghcr.io/lucbel/job-control:${APP_TAG:-latest}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      UPLOAD_DIR: /data/uploads
+    ports:
+      # Bound to localhost only: Nginx on the host is the only way in.
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    extra_hosts:
+      # Lets the app reach the host's mail server as host.docker.internal.
+      - "host.docker.internal:host-gateway"
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    # No published port: the system PostgreSQL already uses 127.0.0.1:5432 on the host.
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  pgdata:
+  uploads:
