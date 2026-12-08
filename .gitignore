@@ -10,3 +10,4 @@ next-env.d.ts
 /data/
 npm-debug.log*
 .DS_Store
+AGENTS.md

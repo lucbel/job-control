@@ -6,7 +6,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const url = process.env.DATABASE_URL;
-if (!url) {
+if (!url || url.startsWith("pglite:")) {
+  // Mock database: the app applies migrations itself when it starts (src/db/mock.ts).
+  if (url || process.env.NODE_ENV !== "production") {
+    console.log("[migrate] mock database (PGlite): migrations run when the app starts");
+    process.exit(0);
+  }
   console.error("[migrate] DATABASE_URL is not set");
   process.exit(1);
 }

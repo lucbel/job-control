@@ -19,16 +19,28 @@ Next.js 16 (App Router, TypeScript), Tailwind CSS 4, Drizzle ORM, Better Auth, P
 
 ## Local development
 
-Requirements: Node.js 22 and a PostgreSQL database.
+Requirements: Node.js 22. No database server is needed for the first iteration.
 
 ```bash
 npm ci
-cp .env.example .env        # set DATABASE_URL, BETTER_AUTH_SECRET, BETTER_AUTH_URL=http://localhost:3000
-npm run db:migrate          # creates the tables
-npm run dev                 # http://localhost:3000
+cp .env.example .env.local   # then edit it: see below
+npm run dev                  # http://localhost:3000
 ```
 
-Without `SMTP_HOST`, emails (verification, password reset) are printed to the server console. Set `ADMIN_EMAIL` to your address to get the admin role on the next `db:migrate`.
+In `.env.local` set `BETTER_AUTH_URL=http://localhost:3000`, any long `BETTER_AUTH_SECRET`, and leave `DATABASE_URL`, `SMTP_HOST` and the Turnstile keys empty.
+
+### Mock database
+
+With `DATABASE_URL` empty (or set to `pglite:<folder>`), the app runs on [PGlite](https://pglite.dev): real PostgreSQL compiled to WebAssembly, running inside the Node process. It uses the same schema and migrations as production, so moving to the real database later needs no code changes.
+
+- Data is stored in `./data/pglite` (git-ignored). Delete that folder to start over. `DATABASE_URL=pglite:memory` keeps nothing between restarts.
+- On the first start the database is filled with demo data. Sign in with `demo@job-control.test` / `demo-password-123` (an admin). Set `MOCK_SEED=false` to start empty.
+- Emails (verification, password reset) are printed to the server console, so you can sign up new users by opening the link from the log.
+- PGlite allows one process per data folder: don't run two dev servers on the same folder.
+
+### Real PostgreSQL
+
+Set `DATABASE_URL=postgres://user:password@host:5432/db`, run `npm run db:migrate`, then `npm run dev`. Set `ADMIN_EMAIL` to your address to get the admin role.
 
 Other scripts: `npm run typecheck`, `npm run build`, `npm run db:generate` (new migration after editing `src/db/schema.ts`).
 
