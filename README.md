@@ -34,7 +34,7 @@ In `.env.local` set `BETTER_AUTH_URL=http://localhost:3000`, any long `BETTER_AU
 With `DATABASE_URL` empty (or set to `pglite:<folder>`), the app runs on [PGlite](https://pglite.dev): real PostgreSQL compiled to WebAssembly, running inside the Node process. It uses the same schema and migrations as production, so moving to the real database later needs no code changes.
 
 - Data is stored in `./data/pglite` (git-ignored). Delete that folder to start over. `DATABASE_URL=pglite:memory` keeps nothing between restarts.
-- On the first start the database is filled with demo data. Sign in with `demo@job-control.test` / `demo-password-123` (an admin). Set `MOCK_SEED=false` to start empty.
+- On start, demo users that are missing are created with sample data (see `DEMO_USERS` in `src/db/mock.ts`): `demo@job-control.test` / `demo-password-123` and `rodrigo@moifi.com` / `potato`, both admins. Set `MOCK_SEED=false` to start empty.
 - Emails (verification, password reset) are printed to the server console, so you can sign up new users by opening the link from the log.
 - PGlite allows one process per data folder: don't run two dev servers on the same folder.
 

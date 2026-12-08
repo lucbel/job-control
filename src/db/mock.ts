@@ -2,15 +2,18 @@
 // Applies the same Drizzle migrations as production, then fills an empty database with demo data.
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { count } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { hashPassword } from "better-auth/crypto";
 import { mockClient } from "./index";
 import * as s from "./schema";
 
-export const DEMO_EMAIL = "demo@job-control.test";
-export const DEMO_PASSWORD = "demo-password-123";
+/** Users created in the mock database, each with the same sample data. Development only. */
+export const DEMO_USERS = [
+  { name: "Demo User", email: "demo@job-control.test", password: "demo-password-123", role: "admin" },
+  { name: "rodrigo", email: "rodrigo@moifi.com", password: "potato", role: "admin" },
+] as const;
 
 const DAY = 24 * 60 * 60 * 1000;
 const isoDate = (d: Date) => d.toISOString().slice(0, 10);
@@ -28,20 +31,31 @@ export async function setUpMockDb() {
     migrationsFolder: process.env.MIGRATIONS_DIR ?? path.resolve(/*turbopackIgnore: true*/ "drizzle"),
   });
 
-  const [{ n }] = await db.select({ n: count() }).from(s.user);
-  if (n > 0 || process.env.MOCK_SEED === "false") {
+  if (process.env.MOCK_SEED === "false") {
     console.log("[mock-db] ready (PGlite)");
     return;
   }
+  // A demo user missing from the database is added with sample data; existing ones are left alone.
+  for (const demo of DEMO_USERS) {
+    const existing = await db.select({ id: s.user.id }).from(s.user).where(eq(s.user.email, demo.email));
+    if (existing.length) continue;
+    await seedUser(db, demo);
+    console.log(`[mock-db] added demo user ${demo.email} / ${demo.password}`);
+  }
+  console.log("[mock-db] ready (PGlite)");
+}
 
+type MockDb = ReturnType<typeof drizzle<typeof s>>;
+
+async function seedUser(db: MockDb, demo: (typeof DEMO_USERS)[number]) {
   const userId = randomUUID();
   await db.transaction(async (tx) => {
     await tx.insert(s.user).values({
       id: userId,
-      name: "Demo User",
-      email: DEMO_EMAIL,
+      name: demo.name,
+      email: demo.email,
       emailVerified: true,
-      role: "admin",
+      role: demo.role,
       termsAcceptedAt: new Date(),
     });
     await tx.insert(s.account).values({
@@ -49,7 +63,7 @@ export async function setUpMockDb() {
       accountId: userId,
       providerId: "credential",
       userId,
-      password: await hashPassword(DEMO_PASSWORD),
+      password: await hashPassword(demo.password),
     });
 
     const [acme, globex, initech, umbrella] = await tx
@@ -130,6 +144,4 @@ export async function setUpMockDb() {
       .returning();
     await tx.insert(s.processContact).values({ userId, processId: backend.id, contactId: laura.id, role: "Recruiter" });
   });
-
-  console.log(`[mock-db] ready (PGlite) with demo data. Sign in as ${DEMO_EMAIL} / ${DEMO_PASSWORD}`);
 }
