@@ -27,10 +27,10 @@ export default async function EditProcessPage({ params }: PageProps<"/processes/
       <ProcessForm
         action={updateProcess.bind(null, p.id)}
         isNew={false}
-        companies={companies.map((c) => c.company.name)}
+        companies={companies.map((c) => ({ id: c.company.id, name: c.company.name }))}
         initial={{
           title: p.title,
-          companyName: row.company.name,
+          companyId: row.company.id,
           offerUrl: s(p.offerUrl),
           source: s(p.source),
           status: p.status,

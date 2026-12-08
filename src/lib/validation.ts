@@ -11,6 +11,9 @@ import {
   WFH_POLICIES,
 } from "@/db/schema";
 
+/** Value of the company picker's "add a new company" option. */
+export const NEW_COMPANY = "__new__";
+
 const emptyToNull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
 const optText = (max = 5000) =>
   z.preprocess(emptyToNull, z.string().trim().max(max).nullable().optional()).transform((v) => v ?? null);
@@ -35,7 +38,11 @@ export const currencySchema = z
 export const processSchema = z
   .object({
     title: z.string().trim().min(1, "Job title is required").max(200),
-    companyName: z.string().trim().min(1, "Company is required").max(200),
+    // An existing company id, or NEW_COMPANY with the new company's fields.
+    companyId: z.string().trim().min(1, "Choose a company or add a new one"),
+    newCompanyName: optText(200),
+    newCompanyWebsite: optUrl,
+    newCompanyIndustry: optText(100),
     offerUrl: optUrl,
     source: optText(100),
     status: z.enum(PROCESS_STATUSES).default("saved"),
@@ -66,6 +73,14 @@ export const processSchema = z
   .refine((p) => !p.contractStartDate || !p.contractEndDate || p.contractEndDate >= p.contractStartDate, {
     message: "The end date must be after the start date",
     path: ["contractEndDate"],
+  })
+  .refine((p) => p.companyId !== NEW_COMPANY || !!p.newCompanyName, {
+    message: "Enter the name of the new company",
+    path: ["newCompanyName"],
+  })
+  .refine((p) => p.companyId === NEW_COMPANY || z.uuid().safeParse(p.companyId).success, {
+    message: "Choose a company or add a new one",
+    path: ["companyId"],
   });
 
 export const statusChangeSchema = z.object({

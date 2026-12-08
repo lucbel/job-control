@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import {
   attachment,
+  company,
   contact,
   feedback,
   interview,
@@ -22,6 +23,7 @@ import {
   feedbackSchema,
   formErrors,
   interviewSchema,
+  NEW_COMPANY,
   processSchema,
   statusChangeSchema,
   type FormState,
@@ -35,6 +37,36 @@ async function ownedProcess(userId: string, processId: string) {
   return row.process;
 }
 
+type CompanyChoice = {
+  companyId: string;
+  newCompanyName: string | null;
+  newCompanyWebsite: string | null;
+  newCompanyIndustry: string | null;
+};
+
+/** Checks that an existing company belongs to the user. Returns a form error if not. */
+async function checkCompany(userId: string, c: CompanyChoice): Promise<FormState | null> {
+  if (c.companyId === NEW_COMPANY) return null;
+  const [row] = await db
+    .select({ id: company.id })
+    .from(company)
+    .where(and(eq(company.id, c.companyId), eq(company.userId, userId)));
+  return row ? null : { error: "Please fix the highlighted fields.", fieldErrors: { companyId: ["Choose a company or add a new one"] } };
+}
+
+/** Returns the company id to use: the chosen one, or a new company (reusing one with the same name). */
+async function resolveCompany(userId: string, c: CompanyChoice, tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) {
+  if (c.companyId !== NEW_COMPANY) return c.companyId;
+  const co = await findOrCreateCompany(userId, c.newCompanyName!, tx);
+  if ((c.newCompanyWebsite && !co.website) || (c.newCompanyIndustry && !co.industry)) {
+    await tx
+      .update(company)
+      .set({ website: co.website ?? c.newCompanyWebsite, industry: co.industry ?? c.newCompanyIndustry })
+      .where(eq(company.id, co.id));
+  }
+  return co.id;
+}
+
 async function touch(processId: string) {
   await db.update(jobProcess).set({ lastActivityAt: new Date() }).where(eq(jobProcess.id, processId));
 }
@@ -45,13 +77,15 @@ export async function createProcess(_prev: FormState, fd: FormData): Promise<For
   const user = await requireUser();
   const parsed = processSchema.safeParse(formObject(fd));
   if (!parsed.success) return formErrors(parsed.error);
-  const { companyName, ...data } = parsed.data;
+  const { companyId: _c, newCompanyName: _n, newCompanyWebsite: _w, newCompanyIndustry: _i, ...data } = parsed.data;
+  const companyError = await checkCompany(user.id, parsed.data);
+  if (companyError) return companyError;
 
   const id = await db.transaction(async (tx) => {
-    const co = await findOrCreateCompany(user.id, companyName, tx);
+    const companyId = await resolveCompany(user.id, parsed.data, tx);
     const [created] = await tx
       .insert(jobProcess)
-      .values({ ...data, userId: user.id, companyId: co.id })
+      .values({ ...data, userId: user.id, companyId })
       .returning({ id: jobProcess.id });
     await tx.insert(processStatusHistory).values({
       userId: user.id,
@@ -72,13 +106,16 @@ export async function updateProcess(processId: string, _prev: FormState, fd: For
   const current = await ownedProcess(user.id, processId);
   const parsed = processSchema.safeParse({ ...formObject(fd), status: current.status });
   if (!parsed.success) return formErrors(parsed.error);
-  const { companyName, status: _status, ...data } = parsed.data;
+  const { companyId: _c, newCompanyName: _n, newCompanyWebsite: _w, newCompanyIndustry: _i, status: _status, ...data } =
+    parsed.data;
+  const companyError = await checkCompany(user.id, parsed.data);
+  if (companyError) return companyError;
 
   await db.transaction(async (tx) => {
-    const co = await findOrCreateCompany(user.id, companyName, tx);
+    const companyId = await resolveCompany(user.id, parsed.data, tx);
     await tx
       .update(jobProcess)
-      .set({ ...data, companyId: co.id, lastActivityAt: new Date() })
+      .set({ ...data, companyId, lastActivityAt: new Date() })
       .where(and(eq(jobProcess.id, processId), eq(jobProcess.userId, user.id)));
   });
 

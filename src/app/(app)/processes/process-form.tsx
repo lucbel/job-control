@@ -4,11 +4,11 @@ import { useState } from "react";
 import { Field, Input, Select, Textarea } from "@/components/ui";
 import { ActionForm, FormMessage, SubmitButton } from "@/components/form";
 import { contractTimeTypeLabels, contractTypeLabels, statusLabels, wfhPolicyLabels } from "@/lib/labels";
-import type { FormState } from "@/lib/validation";
+import { NEW_COMPANY, type FormState } from "@/lib/validation";
 
 export type ProcessFormValues = {
   title: string;
-  companyName: string;
+  companyId: string;
   offerUrl: string;
   source: string;
   status: string;
@@ -41,6 +41,76 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+/**
+ * Company field: a list of the user's companies plus "Add a new company", which shows the new company's
+ * fields in place. With no companies yet it starts on the new company fields.
+ */
+function CompanyPicker({
+  companies,
+  initialId,
+  errors,
+}: {
+  companies: { id: string; name: string }[];
+  initialId: string;
+  errors?: Record<string, string[] | undefined>;
+}) {
+  const [choice, setChoice] = useState(initialId || (companies.length ? "" : NEW_COMPANY));
+  const isNew = choice === NEW_COMPANY;
+  const options: Record<string, string> = Object.fromEntries(companies.map((c) => [c.id, c.name]));
+  options[NEW_COMPANY] = "+ Add a new company…";
+  return (
+    <div className="space-y-3 sm:col-span-2">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Company" htmlFor="companyId" error={errors?.companyId}>
+          <div className="flex gap-2">
+            <Select
+              id="companyId"
+              name="companyId"
+              required
+              value={choice}
+              onChange={(e) => setChoice(e.target.value)}
+              placeholder="Choose a company…"
+              options={options}
+              className="min-w-0 flex-1"
+            />
+            {!isNew && (
+              <button
+                type="button"
+                onClick={() => setChoice(NEW_COMPANY)}
+                className="shrink-0 rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                + New
+              </button>
+            )}
+          </div>
+        </Field>
+      </div>
+      {isNew && (
+        <div className="grid gap-4 rounded-md border border-blue-200 bg-blue-50/50 p-3 sm:grid-cols-3">
+          <Field label="New company name" htmlFor="newCompanyName" error={errors?.newCompanyName}>
+            <Input id="newCompanyName" name="newCompanyName" required maxLength={200} autoFocus={companies.length > 0} />
+          </Field>
+          <Field label="Website" htmlFor="newCompanyWebsite" error={errors?.newCompanyWebsite}>
+            <Input id="newCompanyWebsite" name="newCompanyWebsite" type="url" placeholder="https://" />
+          </Field>
+          <Field label="Industry" htmlFor="newCompanyIndustry" error={errors?.newCompanyIndustry}>
+            <Input id="newCompanyIndustry" name="newCompanyIndustry" maxLength={100} />
+          </Field>
+          {companies.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setChoice(initialId)}
+              className="justify-self-start text-sm text-blue-700 hover:underline sm:col-span-3"
+            >
+              Choose an existing company instead
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ProcessForm({
   action,
   initial,
@@ -49,7 +119,7 @@ export function ProcessForm({
 }: {
   action: (prev: FormState, fd: FormData) => Promise<FormState>;
   initial: ProcessFormValues;
-  companies: string[];
+  companies: { id: string; name: string }[];
   isNew: boolean;
 }) {
   const [contractType, setContractType] = useState(initial.contractType);
@@ -64,14 +134,7 @@ export function ProcessForm({
         <Field label="Job title" htmlFor="title" error={err("title")}>
           <Input id="title" name="title" required maxLength={200} defaultValue={initial.title} />
         </Field>
-        <Field label="Company" htmlFor="companyName" error={err("companyName")} hint="Pick an existing company or type a new one.">
-          <Input id="companyName" name="companyName" required maxLength={200} list="company-list" defaultValue={initial.companyName} autoComplete="off" />
-          <datalist id="company-list">
-            {companies.map((c) => (
-              <option key={c} value={c} />
-            ))}
-          </datalist>
-        </Field>
+        <CompanyPicker companies={companies} initialId={initial.companyId} errors={state.fieldErrors} />
         <Field label="Link to the offer" htmlFor="offerUrl" error={err("offerUrl")}>
           <Input id="offerUrl" name="offerUrl" type="url" placeholder="https://" defaultValue={initial.offerUrl} />
         </Field>

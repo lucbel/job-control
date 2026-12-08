@@ -16,10 +16,10 @@ export default async function NewProcessPage() {
       <ProcessForm
         action={createProcess}
         isNew
-        companies={companies.map((c) => c.company.name)}
+        companies={companies.map((c) => ({ id: c.company.id, name: c.company.name }))}
         initial={{
           title: "",
-          companyName: "",
+          companyId: "",
           offerUrl: "",
           source: "",
           status: "applied",
