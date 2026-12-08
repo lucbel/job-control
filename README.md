@@ -27,7 +27,7 @@ cp .env.example .env.local   # then edit it: see below
 npm run dev                  # http://localhost:3000
 ```
 
-In `.env.local` set `BETTER_AUTH_URL=http://localhost:3000`, any long `BETTER_AUTH_SECRET`, and leave `DATABASE_URL`, `SMTP_HOST` and the Turnstile keys empty.
+In `.env.local` set `BETTER_AUTH_URL=http://localhost:3000` and any long `BETTER_AUTH_SECRET`, and leave `DATABASE_URL` and the Turnstile keys empty. For email, see [Email](#email). `.env.local` is ignored by git.
 
 ### Mock database
 
@@ -35,12 +35,30 @@ With `DATABASE_URL` empty (or set to `pglite:<folder>`), the app runs on [PGlite
 
 - Data is stored in `./data/pglite` (git-ignored). Delete that folder to start over. `DATABASE_URL=pglite:memory` keeps nothing between restarts.
 - On start, demo users that are missing are created with sample data (see `DEMO_USERS` in `src/db/mock.ts`): `demo@job-control.test` / `demo-password-123` and `rodrigo@moifi.com` / `potato`, both admins. Set `MOCK_SEED=false` to start empty.
-- Email verification is off in development: new sign-ups are signed in straight away and no email is sent. Set `EMAIL_VERIFICATION=on` to test it; emails (verification, password reset) are then printed to the server console when `SMTP_HOST` is empty.
+- Email verification is off in development: new sign-ups are signed in straight away and no email is sent. Set `EMAIL_VERIFICATION=on` to test it.
 - PGlite allows one process per data folder: don't run two dev servers on the same folder.
 
 ### Real PostgreSQL
 
 Set `DATABASE_URL=postgres://user:password@host:5432/db`, run `npm run db:migrate`, then `npm run dev`. Set `ADMIN_EMAIL` to your address to get the admin role.
+
+## Email
+
+The app sends verification and password reset emails through the moifi.com mail server, as `job-control@moifi.com`. Everything is configured with environment variables; the password is never stored in the repository.
+
+| Variable | Value |
+| --- | --- |
+| `SMTP_HOST` | `mail.moifi.com` |
+| `SMTP_PORT` | `587` (STARTTLS) or `465` (TLS) |
+| `SMTP_SECURE` | `false` for 587, `true` for 465 (empty: guessed from the port) |
+| `SMTP_USER` | `job-control@moifi.com` |
+| `SMTP_PASSWORD` | the mailbox password |
+| `MAIL_FROM` | `job-control <job-control@moifi.com>` |
+
+- **Development** (`.env.local`): fill these in to send real emails. If `SMTP_HOST`, `SMTP_USER` or `SMTP_PASSWORD` is empty, or the mail server can't be reached, the email is printed to the `npm run dev` console instead, and nothing fails.
+- **Production** (`.env.production` on the server): all of them are required. A missing value or a failed send is logged as `[mail] …` in `docker compose logs app` and the user sees an error.
+- `.env.local` and `.env.production` are ignored by git (`.gitignore`) and by the Docker build (`.dockerignore`). Keep `.env.production` readable only by the deploy user (`chmod 600`).
+- `MAIL_CONSOLE=true` prints every email instead of sending it, in any environment (used by tests).
 
 Other scripts: `npm run typecheck`, `npm run build`, `npm run db:generate` (new migration after editing `src/db/schema.ts`).
 
@@ -54,15 +72,15 @@ The app runs in Docker Compose (app + PostgreSQL 17). The database port is not p
    sudo mkdir -p /opt/job-control && sudo chown $USER /opt/job-control
    git clone git@github.com:lucbel/job-control.git /opt/job-control
    cd /opt/job-control
-   cp .env.example .env && chmod 600 .env
+   cp .env.example .env.production && chmod 600 .env.production
    ```
-   Fill in `.env`:
+   Fill in `.env.production` (it stays on the server, outside git):
    - `BETTER_AUTH_SECRET`: `openssl rand -base64 32`
    - `POSTGRES_PASSWORD`: `openssl rand -base64 24`
-   - `SMTP_*`: the `jobcontrol@moifi.com` mailbox. From inside the container the host's mail server is `host.docker.internal` (or use its public name, for example `mail.moifi.com`, if the certificate requires it).
+   - `SMTP_*` and `MAIL_FROM`: the `job-control@moifi.com` mailbox (see [Email](#email)). Use `mail.moifi.com`, the name on the mail server's certificate; if the container can't reach it by that name, `host.docker.internal` points to the server itself.
    - `ADMIN_EMAIL`: your address.
    - `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` (recommended with open registration).
-3. **Start:** `docker compose up -d --build`. Migrations run automatically when the app container starts. Check with `docker compose logs -f app` and `curl -I http://127.0.0.1:3000/login`.
+3. **Start:** `docker compose --env-file .env.production up -d --build`. Migrations run automatically when the app container starts. Check with `docker compose --env-file .env.production logs -f app` and `curl -I http://127.0.0.1:3000/login`.
 4. **Nginx and HTTPS:**
    ```bash
    sudo cp deploy/nginx/job-control-proxy.conf /etc/nginx/snippets/
@@ -81,7 +99,7 @@ The app runs in Docker Compose (app + PostgreSQL 17). The database port is not p
 ### Updating
 
 ```bash
-cd /opt/job-control && git pull && docker compose up -d --build
+cd /opt/job-control && git pull && docker compose --env-file .env.production up -d --build
 ```
 
 ## CI

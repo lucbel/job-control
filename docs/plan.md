@@ -8,7 +8,7 @@ Summary of the full technical plan, written on 7 December 2026.
 - Language: the application UI and all documentation are in English.
 - Own server: Ubuntu, 32 GB RAM, Nginx 1.24 already serving other apps on 80/443, Docker 29.6.2 and Compose v5.3.1. Port 3000 is free. A system PostgreSQL already listens on 127.0.0.1:5432, so job-control's database runs in Docker without publishing a host port.
 - DNS on GoDaddy: an `A` record `job-control`, created by hand.
-- Outgoing email from jobcontrol@moifi.com through the server's own mail server (port 587, STARTTLS). Check SPF, DKIM, DMARC and PTR.
+- Outgoing email from job-control@moifi.com through the server's own mail server (port 587, STARTTLS). Check SPF, DKIM, DMARC and PTR.
 - Proxy: Nginx on the host plus Certbot, forwarding to `127.0.0.1:3000`.
 
 ## Stack

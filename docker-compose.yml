@@ -1,11 +1,14 @@
 # Production stack for job-control. Nginx runs on the host and proxies to 127.0.0.1:3000.
-# Usage: cp .env.example .env  (fill it in)  &&  docker compose up -d --build
+# Settings and secrets live in .env.production on the server (not in git):
+#   cp .env.example .env.production   (fill it in, chmod 600)
+#   docker compose --env-file .env.production up -d --build
+# --env-file is needed for the ${...} values below (POSTGRES_*); env_file passes everything to the app.
 services:
   app:
     build: .
     image: ghcr.io/lucbel/job-control:${APP_TAG:-latest}
     restart: unless-stopped
-    env_file: .env
+    env_file: .env.production
     environment:
       NODE_ENV: production
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}

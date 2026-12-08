@@ -12,17 +12,17 @@ KEEP_DAYS="${KEEP_DAYS:-14}"
 STAMP="$(date +%Y-%m-%d_%H%M)"
 
 cd "$APP_DIR"
-set -a; . ./.env; set +a
+set -a; . ./.env.production; set +a
 mkdir -p "$BACKUP_DIR"
 
-docker compose exec -T db pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom \
+docker compose --env-file .env.production exec -T db pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom \
   > "$BACKUP_DIR/db_$STAMP.dump"
 
-docker compose exec -T app tar -C /data -czf - uploads > "$BACKUP_DIR/uploads_$STAMP.tar.gz"
+docker compose --env-file .env.production exec -T app tar -C /data -czf - uploads > "$BACKUP_DIR/uploads_$STAMP.tar.gz"
 
 find "$BACKUP_DIR" -type f -mtime +"$KEEP_DAYS" -delete
 echo "[$(date -Is)] backup ok: db_$STAMP.dump uploads_$STAMP.tar.gz"
 
 # Restore (test this at least once):
-#   docker compose exec -T db pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists < db_<stamp>.dump
-#   docker compose exec -T app tar -C /data -xzf - < uploads_<stamp>.tar.gz
+#   docker compose --env-file .env.production exec -T db pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists < db_<stamp>.dump
+#   docker compose --env-file .env.production exec -T app tar -C /data -xzf - < uploads_<stamp>.tar.gz
