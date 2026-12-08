@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { Button, Field, Input } from "@/components/ui";
 import { Turnstile } from "@/components/turnstile";
 import { authClient } from "@/lib/auth-client";
 
-export function SignupForm({ siteKey }: { siteKey: string | null }) {
+export function SignupForm({ siteKey, verifyEmail }: { siteKey: string | null; verifyEmail: boolean }) {
+  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -31,6 +33,12 @@ export function SignupForm({ siteKey }: { siteKey: string | null }) {
     setPending(false);
     if (error) {
       setError(error.status === 429 ? "Too many sign-ups from your network. Try again later." : (error.message ?? "Could not create the account."));
+      return;
+    }
+    if (!verifyEmail) {
+      // Email verification is off (local development): the account is already signed in.
+      router.replace("/processes");
+      router.refresh();
       return;
     }
     setSentTo(email);

@@ -9,6 +9,15 @@ import { linkEmail, sendMail } from "@/lib/email";
 import { deleteUserFiles } from "@/lib/storage";
 
 export const registrationOpen = () => (process.env.REGISTRATION_MODE ?? "open") !== "closed";
+/**
+ * Email verification on sign-up. EMAIL_VERIFICATION=on|off; defaults to on in production and off in
+ * development, where new accounts are verified and signed in straight away and no email is sent.
+ */
+export const emailVerificationEnabled = () => {
+  const v = process.env.EMAIL_VERIFICATION?.trim().toLowerCase();
+  if (v === "on" || v === "off") return v === "on";
+  return process.env.NODE_ENV === "production";
+};
 export const turnstileEnabled = () => Boolean(process.env.TURNSTILE_SECRET_KEY);
 
 const adminEmail = () => process.env.ADMIN_EMAIL?.trim().toLowerCase() || null;
@@ -28,7 +37,7 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 10,
     maxPasswordLength: 128,
-    requireEmailVerification: true,
+    requireEmailVerification: emailVerificationEnabled(),
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
       const { text, html } = linkEmail(
@@ -40,8 +49,8 @@ export const auth = betterAuth({
     },
   },
   emailVerification: {
-    sendOnSignUp: true,
-    sendOnSignIn: true,
+    sendOnSignUp: emailVerificationEnabled(),
+    sendOnSignIn: emailVerificationEnabled(),
     autoSignInAfterVerification: true,
     expiresIn: 60 * 60 * 24,
     sendVerificationEmail: async ({ user, url }) => {
@@ -95,7 +104,15 @@ export const auth = betterAuth({
       create: {
         before: async (newUser) => {
           const isAdmin = adminEmail() !== null && newUser.email.toLowerCase() === adminEmail();
-          return { data: { ...newUser, role: isAdmin ? "admin" : "user", termsAcceptedAt: new Date() } };
+          return {
+            data: {
+              ...newUser,
+              role: isAdmin ? "admin" : "user",
+              termsAcceptedAt: new Date(),
+              // Without verification the account is trusted as is (and is not removed as "unverified").
+              ...(emailVerificationEnabled() ? {} : { emailVerified: true }),
+            },
+          };
         },
       },
     },

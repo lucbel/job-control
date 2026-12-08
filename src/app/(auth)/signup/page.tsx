@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { registrationOpen } from "@/lib/auth";
+import { emailVerificationEnabled, registrationOpen } from "@/lib/auth";
 import { getSession } from "@/lib/session";
 import { SignupForm } from "./signup-form";
 
@@ -16,5 +16,5 @@ export default async function SignupPage() {
       </div>
     );
   }
-  return <SignupForm siteKey={process.env.TURNSTILE_SITE_KEY || null} />;
+  return <SignupForm siteKey={process.env.TURNSTILE_SITE_KEY || null} verifyEmail={emailVerificationEnabled()} />;
 }

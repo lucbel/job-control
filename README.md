@@ -35,7 +35,7 @@ With `DATABASE_URL` empty (or set to `pglite:<folder>`), the app runs on [PGlite
 
 - Data is stored in `./data/pglite` (git-ignored). Delete that folder to start over. `DATABASE_URL=pglite:memory` keeps nothing between restarts.
 - On start, demo users that are missing are created with sample data (see `DEMO_USERS` in `src/db/mock.ts`): `demo@job-control.test` / `demo-password-123` and `rodrigo@moifi.com` / `potato`, both admins. Set `MOCK_SEED=false` to start empty.
-- Emails (verification, password reset) are printed to the server console, so you can sign up new users by opening the link from the log.
+- Email verification is off in development: new sign-ups are signed in straight away and no email is sent. Set `EMAIL_VERIFICATION=on` to test it; emails (verification, password reset) are then printed to the server console when `SMTP_HOST` is empty.
 - PGlite allows one process per data folder: don't run two dev servers on the same folder.
 
 ### Real PostgreSQL
