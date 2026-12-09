@@ -33,7 +33,7 @@ export async function seedDemoData() {
   } catch (e) {
     console.error(
       "[demo-data] skipped: could not reach the database or its tables. Is PostgreSQL running " +
-        "(docker compose -f docker-compose.dev.yml up -d) and migrated (npm run db:migrate)?",
+        "and migrated (npm run db:migrate)?",
       e instanceof Error ? e.message : e,
     );
   }

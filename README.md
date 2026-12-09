@@ -19,12 +19,11 @@ Next.js 16 (App Router, TypeScript), Tailwind CSS 4, Drizzle ORM, Better Auth, P
 
 ## Local development
 
-Requirements: Node.js 22 and Docker Desktop (for the local PostgreSQL).
+Requirements: Node.js 22 and PostgreSQL 17 installed on your computer (no Docker needed).
 
 ```bash
 npm ci
 cp .env.example .env.local   # then edit it: see below
-npm run db:up                # starts PostgreSQL 17 in Docker (docker-compose.dev.yml)
 npm run dev                  # applies migrations, then http://localhost:3000
 ```
 
@@ -32,10 +31,16 @@ In `.env.local` set `BETTER_AUTH_URL=http://localhost:3000` and any long `BETTER
 
 ### Database
 
-- `npm run db:up` starts PostgreSQL on `localhost:5432` (only reachable from your computer), with user, password and database `jobcontrol`. The data is kept in a Docker volume between restarts. `npm run db:down` stops it; `docker compose -f docker-compose.dev.yml down -v` also deletes the data.
-- `DATABASE_URL` defaults to `postgres://jobcontrol:jobcontrol@localhost:5432/jobcontrol` in development. To use another server, set a full `postgres://user:password@host:port/database` URL in `.env.local` (a value like `localhost:5432` is rejected).
-- `npm run dev` runs `npm run db:migrate` first, so new migrations are applied automatically. If PostgreSQL isn't running it stops with a hint.
+1. Install PostgreSQL 17 (on Windows, the installer from https://www.postgresql.org/download/windows/; keep port 5432).
+2. Create the user and database once, as the `postgres` superuser:
+   ```bash
+   psql -U postgres -c "CREATE ROLE jobcontrol LOGIN PASSWORD 'jobcontrol';" -c "CREATE DATABASE jobcontrol OWNER jobcontrol;"
+   ```
+3. That's it: in development an empty `DATABASE_URL` means `postgres://jobcontrol:jobcontrol@localhost:5432/jobcontrol`. To use other credentials, set a full `postgres://user:password@host:port/database` URL in `.env.local` (a value like `localhost:5432` is rejected).
+
+- `npm run dev` runs `npm run db:migrate` first, so new migrations are applied automatically. If PostgreSQL can't be reached it stops with a hint.
 - When the dev server starts, the demo users that are missing are created with sample companies, processes, interviews and feedback (see `DEMO_USERS` in `src/db/seed.ts`): `demo@job-control.test` / `demo-password-123` and `rodrigo@moifi.com` / `potato`, both admins. Set `DEMO_DATA=false` to skip them. This never runs in production.
+- To start over: `psql -U postgres -c "DROP DATABASE jobcontrol;" -c "CREATE DATABASE jobcontrol OWNER jobcontrol;"`.
 - Email verification is off in development: new sign-ups are signed in straight away. Set `EMAIL_VERIFICATION=on` to test it.
 
 Other scripts: `npm run typecheck`, `npm run build`, `npm run db:generate` (new migration after editing `src/db/schema.ts`).
@@ -61,10 +66,18 @@ The app sends verification and password reset emails through the moifi.com mail 
 
 ## Deployment on the server
 
-The app runs in Docker Compose (app + PostgreSQL 17). The database port is not published, and the app listens on `127.0.0.1:3000`, so Nginx on the host is the only way in.
+Only the app runs in Docker (`docker-compose.yml`). It uses the PostgreSQL already installed on the server (`127.0.0.1:5432`) with its own user and database, and listens on `127.0.0.1:3000`, so Nginx on the host is the only way in. The container uses host networking so it can reach PostgreSQL on `127.0.0.1` without exposing the database to Docker networks.
 
 1. **DNS (GoDaddy):** add an `A` record `job-control` pointing to the server's IP.
-2. **Code and settings:**
+2. **Database** (on the server's PostgreSQL, version 13 or later; check with `psql --version`):
+   ```bash
+   DB_PASSWORD=$(openssl rand -hex 24)   # hex: safe inside a URL
+   sudo -u postgres psql -c "CREATE ROLE jobcontrol LOGIN PASSWORD '$DB_PASSWORD';" \
+                         -c "CREATE DATABASE jobcontrol OWNER jobcontrol;"
+   echo "DATABASE_URL=postgres://jobcontrol:$DB_PASSWORD@127.0.0.1:5432/jobcontrol"   # goes in .env.production
+   ```
+   Ubuntu's default `pg_hba.conf` already allows password logins from `127.0.0.1`. The tables are created by the app on start.
+3. **Code and settings:**
    ```bash
    sudo mkdir -p /opt/job-control && sudo chown $USER /opt/job-control
    git clone git@github.com:lucbel/job-control.git /opt/job-control
@@ -73,12 +86,12 @@ The app runs in Docker Compose (app + PostgreSQL 17). The database port is not p
    ```
    Fill in `.env.production` (it stays on the server, outside git):
    - `BETTER_AUTH_SECRET`: `openssl rand -base64 32`
-   - `POSTGRES_PASSWORD`: `openssl rand -base64 24`
-   - `SMTP_*` and `MAIL_FROM`: the `job-control@moifi.com` mailbox (see [Email](#email)). Use `mail.moifi.com`, the name on the mail server's certificate; if the container can't reach it by that name, `host.docker.internal` points to the server itself.
+   - `DATABASE_URL`: the line printed in step 2.
+   - `SMTP_*` and `MAIL_FROM`: the `job-control@moifi.com` mailbox (see [Email](#email)). Use `mail.moifi.com`, the name on the mail server's certificate (with host networking the container resolves and reaches it like the server itself).
    - `ADMIN_EMAIL`: your address.
    - `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` (recommended with open registration).
-3. **Start:** `docker compose --env-file .env.production up -d --build`. Migrations run automatically when the app container starts. Check with `docker compose --env-file .env.production logs -f app` and `curl -I http://127.0.0.1:3000/login`.
-4. **Nginx and HTTPS:**
+4. **Start:** `docker compose --env-file .env.production up -d --build`. Migrations run automatically when the app container starts. Check with `docker compose --env-file .env.production logs -f app` and `curl -I http://127.0.0.1:3000/login`.
+5. **Nginx and HTTPS:**
    ```bash
    sudo cp deploy/nginx/job-control-proxy.conf /etc/nginx/snippets/
    sudo cp deploy/nginx/job-control.moifi.com.conf /etc/nginx/sites-available/
@@ -89,9 +102,9 @@ The app runs in Docker Compose (app + PostgreSQL 17). The database port is not p
    sudo certbot --nginx -d job-control.moifi.com
    ```
    Then compare with `deploy/nginx/job-control.moifi.com.https-example.conf` (HSTS, request rate limits, upload size) and copy what Certbot did not add.
-5. **Email deliverability:** make sure `moifi.com` has SPF, DKIM and DMARC records for the mail server, or verification emails will land in spam.
-6. **Backups:** install `deploy/backup.sh` in the deploy user's crontab (instructions at the top of the file) and copy the backup folder off the server.
-7. **Before opening registration:** replace the placeholder text in `src/app/privacy/page.tsx` and `src/app/terms/page.tsx`.
+6. **Email deliverability:** make sure `moifi.com` has SPF, DKIM and DMARC records for the mail server, or verification emails will land in spam.
+7. **Backups:** install `deploy/backup.sh` in the deploy user's crontab (instructions at the top of the file) and copy the backup folder off the server. It dumps the `jobcontrol` database with the server's `pg_dump` and archives the uploads volume.
+8. **Before opening registration:** replace the placeholder text in `src/app/privacy/page.tsx` and `src/app/terms/page.tsx`.
 
 ### Updating
 

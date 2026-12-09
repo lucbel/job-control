@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const isProduction = process.env.NODE_ENV === "production";
-// Same default as src/db/index.ts: the PostgreSQL from docker-compose.dev.yml.
+// Same default as src/db/index.ts: a PostgreSQL installed on this computer (see README).
 const url =
   process.env.DATABASE_URL || (isProduction ? undefined : "postgres://jobcontrol:jobcontrol@localhost:5432/jobcontrol");
 if (!url) {
@@ -32,7 +32,7 @@ for (;;) {
       if (!isProduction) {
         console.error(
           `[migrate] cannot reach PostgreSQL at ${url.replace(/:[^:@/]*@/, ":***@")} (${e.code ?? e.message}).\n` +
-            "[migrate] Start it with: npm run db:up   (Docker Desktop must be running)",
+            "[migrate] Is PostgreSQL installed and running, with the jobcontrol user and database? See README, Local development.",
         );
         process.exit(1);
       }

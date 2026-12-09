@@ -2,7 +2,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema";
 
-/** Local PostgreSQL from docker-compose.dev.yml, used in development when DATABASE_URL is not set. */
+/** PostgreSQL installed on the developer's computer, used in development when DATABASE_URL is not set. */
 export const DEV_DATABASE_URL = "postgres://jobcontrol:jobcontrol@localhost:5432/jobcontrol";
 
 const url = process.env.DATABASE_URL || (process.env.NODE_ENV === "production" ? undefined : DEV_DATABASE_URL);

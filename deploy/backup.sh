@@ -15,8 +15,8 @@ cd "$APP_DIR"
 set -a; . ./.env.production; set +a
 mkdir -p "$BACKUP_DIR"
 
-docker compose --env-file .env.production exec -T db pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom \
-  > "$BACKUP_DIR/db_$STAMP.dump"
+# The database is on the server's PostgreSQL; pg_dump reads the connection from DATABASE_URL.
+pg_dump --format=custom --dbname="$DATABASE_URL" > "$BACKUP_DIR/db_$STAMP.dump"
 
 docker compose --env-file .env.production exec -T app tar -C /data -czf - uploads > "$BACKUP_DIR/uploads_$STAMP.tar.gz"
 
@@ -24,5 +24,5 @@ find "$BACKUP_DIR" -type f -mtime +"$KEEP_DAYS" -delete
 echo "[$(date -Is)] backup ok: db_$STAMP.dump uploads_$STAMP.tar.gz"
 
 # Restore (test this at least once):
-#   docker compose --env-file .env.production exec -T db pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists < db_<stamp>.dump
+#   pg_restore --dbname="$DATABASE_URL" --clean --if-exists --no-owner db_<stamp>.dump
 #   docker compose --env-file .env.production exec -T app tar -C /data -xzf - < uploads_<stamp>.tar.gz
