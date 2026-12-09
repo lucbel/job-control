@@ -1,15 +1,13 @@
-// Mock database setup: runs at server start when DATABASE_URL is pglite:… (or unset in development).
-// Applies the same Drizzle migrations as production, then fills an empty database with demo data.
-import path from "node:path";
+// Development demo data: runs when `npm run dev` starts (never in production). Adds each demo user
+// that is missing, with sample companies, processes, interviews and feedback. DEMO_DATA=false skips it.
+// The tables must exist: `npm run dev` runs `npm run db:migrate` first.
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/pglite";
-import { migrate } from "drizzle-orm/pglite/migrator";
 import { hashPassword } from "better-auth/crypto";
-import { mockClient } from "./index";
+import { db } from "./index";
 import * as s from "./schema";
 
-/** Users created in the mock database, each with the same sample data. Development only. */
+/** Users created in development, each with the same sample data. */
 export const DEMO_USERS = [
   { name: "Demo User", email: "demo@job-control.test", password: "demo-password-123", role: "admin" },
   { name: "rodrigo", email: "rodrigo@moifi.com", password: "potato", role: "admin" },
@@ -23,31 +21,25 @@ const daysFromNow = (n: number, hour = 10) => {
   return d;
 };
 
-export async function setUpMockDb() {
-  const client = mockClient();
-  if (!client) return;
-  const db = drizzle({ client, schema: s });
-  await migrate(db, {
-    migrationsFolder: process.env.MIGRATIONS_DIR ?? path.resolve(/*turbopackIgnore: true*/ "drizzle"),
-  });
-
-  if (process.env.MOCK_SEED === "false") {
-    console.log("[mock-db] ready (PGlite)");
-    return;
+export async function seedDemoData() {
+  if (process.env.NODE_ENV === "production" || process.env.DEMO_DATA === "false") return;
+  try {
+    for (const demo of DEMO_USERS) {
+      const existing = await db.select({ id: s.user.id }).from(s.user).where(eq(s.user.email, demo.email));
+      if (existing.length) continue;
+      await seedUser(demo);
+      console.log(`[demo-data] added demo user ${demo.email} / ${demo.password}`);
+    }
+  } catch (e) {
+    console.error(
+      "[demo-data] skipped: could not reach the database or its tables. Is PostgreSQL running " +
+        "(docker compose -f docker-compose.dev.yml up -d) and migrated (npm run db:migrate)?",
+      e instanceof Error ? e.message : e,
+    );
   }
-  // A demo user missing from the database is added with sample data; existing ones are left alone.
-  for (const demo of DEMO_USERS) {
-    const existing = await db.select({ id: s.user.id }).from(s.user).where(eq(s.user.email, demo.email));
-    if (existing.length) continue;
-    await seedUser(db, demo);
-    console.log(`[mock-db] added demo user ${demo.email} / ${demo.password}`);
-  }
-  console.log("[mock-db] ready (PGlite)");
 }
 
-type MockDb = ReturnType<typeof drizzle<typeof s>>;
-
-async function seedUser(db: MockDb, demo: (typeof DEMO_USERS)[number]) {
+async function seedUser(demo: (typeof DEMO_USERS)[number]) {
   const userId = randomUUID();
   await db.transaction(async (tx) => {
     await tx.insert(s.user).values({

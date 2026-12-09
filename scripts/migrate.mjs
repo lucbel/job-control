@@ -5,14 +5,16 @@ import postgres from "postgres";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const url = process.env.DATABASE_URL;
-if (!url || url.startsWith("pglite:")) {
-  // Mock database: the app applies migrations itself when it starts (src/db/mock.ts).
-  if (url || process.env.NODE_ENV !== "production") {
-    console.log("[migrate] mock database (PGlite): migrations run when the app starts");
-    process.exit(0);
-  }
+const isProduction = process.env.NODE_ENV === "production";
+// Same default as src/db/index.ts: the PostgreSQL from docker-compose.dev.yml.
+const url =
+  process.env.DATABASE_URL || (isProduction ? undefined : "postgres://jobcontrol:jobcontrol@localhost:5432/jobcontrol");
+if (!url) {
   console.error("[migrate] DATABASE_URL is not set");
+  process.exit(1);
+}
+if (!/^postgres(ql)?:\/\//.test(url)) {
+  console.error("[migrate] DATABASE_URL must start with postgres:// or postgresql://");
   process.exit(1);
 }
 
@@ -26,7 +28,16 @@ for (;;) {
     await sql`select 1`;
     break;
   } catch (e) {
-    if (++attempts >= 30) throw e;
+    if (++attempts >= (isProduction ? 30 : 5)) {
+      if (!isProduction) {
+        console.error(
+          `[migrate] cannot reach PostgreSQL at ${url.replace(/:[^:@/]*@/, ":***@")} (${e.code ?? e.message}).\n` +
+            "[migrate] Start it with: npm run db:up   (Docker Desktop must be running)",
+        );
+        process.exit(1);
+      }
+      throw e;
+    }
     console.log("[migrate] waiting for the database…");
     await new Promise((r) => setTimeout(r, 2000));
   }

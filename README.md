@@ -19,43 +19,26 @@ Next.js 16 (App Router, TypeScript), Tailwind CSS 4, Drizzle ORM, Better Auth, P
 
 ## Local development
 
-Requirements: Node.js 22. No database server is needed for the first iteration.
+Requirements: Node.js 22 and Docker Desktop (for the local PostgreSQL).
 
 ```bash
 npm ci
 cp .env.example .env.local   # then edit it: see below
-npm run dev                  # http://localhost:3000
+npm run db:up                # starts PostgreSQL 17 in Docker (docker-compose.dev.yml)
+npm run dev                  # applies migrations, then http://localhost:3000
 ```
 
-In `.env.local` set `BETTER_AUTH_URL=http://localhost:3000` and any long `BETTER_AUTH_SECRET`, and leave `DATABASE_URL` and the Turnstile keys empty. For email, see [Email](#email). `.env.local` is ignored by git.
+In `.env.local` set `BETTER_AUTH_URL=http://localhost:3000` and any long `BETTER_AUTH_SECRET`, and leave the Turnstile keys empty. For email, see [Email](#email). `.env.local` is ignored by git.
 
-### Mock database
+### Database
 
-With `DATABASE_URL` empty (or set to `pglite:<folder>`), the app runs on [PGlite](https://pglite.dev): real PostgreSQL compiled to WebAssembly, running inside the Node process. It uses the same schema and migrations as production, so moving to the real database later needs no code changes.
+- `npm run db:up` starts PostgreSQL on `localhost:5432` (only reachable from your computer), with user, password and database `jobcontrol`. The data is kept in a Docker volume between restarts. `npm run db:down` stops it; `docker compose -f docker-compose.dev.yml down -v` also deletes the data.
+- `DATABASE_URL` defaults to `postgres://jobcontrol:jobcontrol@localhost:5432/jobcontrol` in development. To use another server, set a full `postgres://user:password@host:port/database` URL in `.env.local` (a value like `localhost:5432` is rejected).
+- `npm run dev` runs `npm run db:migrate` first, so new migrations are applied automatically. If PostgreSQL isn't running it stops with a hint.
+- When the dev server starts, the demo users that are missing are created with sample companies, processes, interviews and feedback (see `DEMO_USERS` in `src/db/seed.ts`): `demo@job-control.test` / `demo-password-123` and `rodrigo@moifi.com` / `potato`, both admins. Set `DEMO_DATA=false` to skip them. This never runs in production.
+- Email verification is off in development: new sign-ups are signed in straight away. Set `EMAIL_VERIFICATION=on` to test it.
 
-- Data is stored in `./data/pglite` (git-ignored). Delete that folder to start over. `DATABASE_URL=pglite:memory` keeps nothing between restarts.
-- On start, demo users that are missing are created with sample data (see `DEMO_USERS` in `src/db/mock.ts`): `demo@job-control.test` / `demo-password-123` and `rodrigo@moifi.com` / `potato`, both admins. Set `MOCK_SEED=false` to start empty.
-- Email verification is off in development: new sign-ups are signed in straight away and no email is sent. Set `EMAIL_VERIFICATION=on` to test it.
-- PGlite allows one process per data folder: don't run two dev servers on the same folder.
-
-### Real PostgreSQL in local (optional)
-
-`DATABASE_URL` must be a full URL (`postgres://user:password@host:port/database`); a value like `localhost:5432` is rejected at startup. The quickest way to get a local server is Docker Desktop:
-
-```bash
-docker run -d --name job-control-db -p 5432:5432 \
-  -e POSTGRES_USER=jobcontrol -e POSTGRES_PASSWORD=jobcontrol -e POSTGRES_DB=jobcontrol \
-  -v job-control-db:/var/lib/postgresql/data postgres:17-alpine
-```
-
-Then in `.env.local` set `DATABASE_URL=postgres://jobcontrol:jobcontrol@localhost:5432/jobcontrol` and `ADMIN_EMAIL` to your address, and run:
-
-```bash
-npm run db:migrate   # reads .env.local, creates the tables, makes ADMIN_EMAIL an admin
-npm run dev
-```
-
-The demo users are only created in the mock database: sign up to create your account (with `ADMIN_EMAIL` it becomes an admin). Run `npm run db:migrate` again after pulling changes that add migrations. `docker stop job-control-db` / `docker start job-control-db` stop and start the server; the data is kept in the `job-control-db` volume.
+Other scripts: `npm run typecheck`, `npm run build`, `npm run db:generate` (new migration after editing `src/db/schema.ts`).
 
 ## Email
 
@@ -75,7 +58,6 @@ The app sends verification and password reset emails through the moifi.com mail 
 - `.env.local` and `.env.production` are ignored by git (`.gitignore`) and by the Docker build (`.dockerignore`). Keep `.env.production` readable only by the deploy user (`chmod 600`).
 - `MAIL_CONSOLE=true` prints every email instead of sending it, in any environment (used by tests).
 
-Other scripts: `npm run typecheck`, `npm run build`, `npm run db:generate` (new migration after editing `src/db/schema.ts`).
 
 ## Deployment on the server
 

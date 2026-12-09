@@ -1,0 +1,27 @@
+# PostgreSQL for local development (npm run db:up / npm run db:down).
+# Matches the default DATABASE_URL in development:
+#   postgres://jobcontrol:jobcontrol@localhost:5432/jobcontrol
+# Data is kept in the job-control-dev-db volume. To start over:
+#   docker compose -f docker-compose.dev.yml down -v
+name: job-control-dev
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jobcontrol
+      POSTGRES_PASSWORD: jobcontrol
+      POSTGRES_DB: jobcontrol
+    ports:
+      # Only reachable from this computer.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - job-control-dev-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobcontrol -d jobcontrol"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  job-control-dev-db:
