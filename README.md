@@ -38,9 +38,24 @@ With `DATABASE_URL` empty (or set to `pglite:<folder>`), the app runs on [PGlite
 - Email verification is off in development: new sign-ups are signed in straight away and no email is sent. Set `EMAIL_VERIFICATION=on` to test it.
 - PGlite allows one process per data folder: don't run two dev servers on the same folder.
 
-### Real PostgreSQL
+### Real PostgreSQL in local (optional)
 
-Set `DATABASE_URL=postgres://user:password@host:5432/db`, run `npm run db:migrate`, then `npm run dev`. Set `ADMIN_EMAIL` to your address to get the admin role.
+`DATABASE_URL` must be a full URL (`postgres://user:password@host:port/database`); a value like `localhost:5432` is rejected at startup. The quickest way to get a local server is Docker Desktop:
+
+```bash
+docker run -d --name job-control-db -p 5432:5432 \
+  -e POSTGRES_USER=jobcontrol -e POSTGRES_PASSWORD=jobcontrol -e POSTGRES_DB=jobcontrol \
+  -v job-control-db:/var/lib/postgresql/data postgres:17-alpine
+```
+
+Then in `.env.local` set `DATABASE_URL=postgres://jobcontrol:jobcontrol@localhost:5432/jobcontrol` and `ADMIN_EMAIL` to your address, and run:
+
+```bash
+npm run db:migrate   # reads .env.local, creates the tables, makes ADMIN_EMAIL an admin
+npm run dev
+```
+
+The demo users are only created in the mock database: sign up to create your account (with `ADMIN_EMAIL` it becomes an admin). Run `npm run db:migrate` again after pulling changes that add migrations. `docker stop job-control-db` / `docker start job-control-db` stop and start the server; the data is kept in the `job-control-db` volume.
 
 ## Email
 

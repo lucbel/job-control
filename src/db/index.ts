@@ -22,6 +22,14 @@ const url =
 
 export const isMockDb = !!url?.startsWith("pglite:");
 
+// Catch values like "localhost:5432", which the driver would silently treat as a different server.
+if (url && !isMockDb && !/^postgres(ql)?:\/\//.test(url)) {
+  throw new Error(
+    `DATABASE_URL must start with postgres://, postgresql:// or pglite: (got "${url.replace(/:[^:@/]*@/, ":***@")}"). ` +
+      "Leave it empty in development to use the mock database.",
+  );
+}
+
 function pgliteDataDir(u: string) {
   const target = u.slice("pglite:".length);
   if (!target || target === "memory") return undefined; // in-memory
