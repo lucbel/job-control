@@ -2,14 +2,18 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { ActionForm, FormMessage, SubmitButton, useFormState } from "@/components/form";
-import { Button, Field, Input } from "@/components/ui";
+import { Button, Field, Input, Select } from "@/components/ui";
+import { LOCALE_NAMES } from "@/i18n/config";
 import { authClient } from "@/lib/auth-client";
+import { authErrorMessage } from "@/lib/auth-errors";
 import type { FormState } from "@/lib/validation";
 
 function Saved() {
   const state = useFormState();
-  return state.ok ? <span className="text-sm text-green-700">Saved</span> : null;
+  const t = useTranslations("common");
+  return state.ok ? <span className="text-sm text-green-700">{t("saved")}</span> : null;
 }
 
 export function SettingsForm({
@@ -17,31 +21,36 @@ export function SettingsForm({
   initial,
 }: {
   action: (prev: FormState, fd: FormData) => Promise<FormState>;
-  initial: { name: string; defaultCurrency: string; billableDaysPerYear: string };
+  initial: { name: string; locale: string; defaultCurrency: string; billableDaysPerYear: string };
 }) {
+  const t = useTranslations("settings");
+  const tc = useTranslations("common");
   return (
-    <ActionForm action={action} className="grid gap-4 sm:grid-cols-3">
+    <ActionForm action={action} className="grid gap-4 sm:grid-cols-2">
       {(state) => (
         <>
-          <Field label="Name" htmlFor="name" error={state.fieldErrors?.name}>
+          <Field label={tc("name")} htmlFor="name" error={state.fieldErrors?.name}>
             <Input id="name" name="name" required defaultValue={initial.name} />
           </Field>
-          <Field label="Default currency" htmlFor="defaultCurrency" error={state.fieldErrors?.defaultCurrency}>
+          <Field label={tc("language")} htmlFor="locale" error={state.fieldErrors?.locale}>
+            <Select id="locale" name="locale" defaultValue={initial.locale} options={LOCALE_NAMES} />
+          </Field>
+          <Field label={t("defaultCurrency")} htmlFor="defaultCurrency" error={state.fieldErrors?.defaultCurrency}>
             <Input id="defaultCurrency" name="defaultCurrency" required maxLength={3} className="uppercase" defaultValue={initial.defaultCurrency} />
           </Field>
           <Field
-            label="Billable days per year"
+            label={t("billableDays")}
             htmlFor="billableDaysPerYear"
             error={state.fieldErrors?.billableDaysPerYear}
-            hint="Used to compare daily rates with annual salaries."
+            hint={t("billableDaysHint")}
           >
             <Input id="billableDaysPerYear" name="billableDaysPerYear" type="number" min={1} max={366} required defaultValue={initial.billableDaysPerYear} />
           </Field>
-          <div className="flex items-center gap-3 sm:col-span-3">
-            <SubmitButton>Save</SubmitButton>
+          <div className="flex items-center gap-3 sm:col-span-2">
+            <SubmitButton>{tc("save")}</SubmitButton>
             <Saved />
           </div>
-          <div className="sm:col-span-3">
+          <div className="sm:col-span-2">
             <FormMessage />
           </div>
         </>
@@ -51,6 +60,9 @@ export function SettingsForm({
 }
 
 export function ChangePasswordForm() {
+  const t = useTranslations("settings");
+  const ta = useTranslations("auth");
+  const tc = useTranslations("common");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, setPending] = useState(false);
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -58,7 +70,7 @@ export function ChangePasswordForm() {
     const form = e.currentTarget;
     const fd = new FormData(form);
     if (fd.get("newPassword") !== fd.get("confirm")) {
-      setMsg({ ok: false, text: "The new passwords do not match." });
+      setMsg({ ok: false, text: t("passwordsDoNotMatch") });
       return;
     }
     setPending(true);
@@ -68,25 +80,25 @@ export function ChangePasswordForm() {
       revokeOtherSessions: true,
     });
     setPending(false);
-    if (error) setMsg({ ok: false, text: error.message ?? "Could not change the password." });
+    if (error) setMsg({ ok: false, text: error.code ? authErrorMessage(error, ta) : t("passwordChangeFailed") });
     else {
       form.reset();
-      setMsg({ ok: true, text: "Password changed. Other devices have been logged out." });
+      setMsg({ ok: true, text: t("passwordChanged") });
     }
   }
   return (
     <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-3">
-      <Field label="Current password" htmlFor="currentPassword">
+      <Field label={t("currentPassword")} htmlFor="currentPassword">
         <Input id="currentPassword" name="currentPassword" type="password" autoComplete="current-password" required />
       </Field>
-      <Field label="New password" htmlFor="newPassword">
+      <Field label={t("newPassword")} htmlFor="newPassword">
         <Input id="newPassword" name="newPassword" type="password" autoComplete="new-password" minLength={10} required />
       </Field>
-      <Field label="Repeat new password" htmlFor="confirm">
+      <Field label={t("repeatNewPassword")} htmlFor="confirm">
         <Input id="confirm" name="confirm" type="password" autoComplete="new-password" minLength={10} required />
       </Field>
       <div className="flex items-center gap-3 sm:col-span-3">
-        <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Change password"}</Button>
+        <Button type="submit" disabled={pending}>{pending ? tc("saving") : t("changePassword")}</Button>
         {msg && <span className={msg.ok ? "text-sm text-green-700" : "text-sm text-red-600"}>{msg.text}</span>}
       </div>
     </form>
@@ -94,6 +106,8 @@ export function ChangePasswordForm() {
 }
 
 export function AccountActions() {
+  const t = useTranslations("settings");
+  const tc = useTranslations("common");
   const router = useRouter();
   const [done, setDone] = useState(false);
   return (
@@ -106,7 +120,7 @@ export function AccountActions() {
           router.refresh();
         }}
       >
-        Log out
+        {tc("logOut")}
       </Button>
       <Button
         variant="secondary"
@@ -115,26 +129,28 @@ export function AccountActions() {
           setDone(true);
         }}
       >
-        Log out on all other devices
+        {t("logOutOthers")}
       </Button>
-      {done && <span className="text-sm text-green-700">Other sessions closed.</span>}
+      {done && <span className="text-sm text-green-700">{t("othersClosed")}</span>}
     </div>
   );
 }
 
 export function DeleteAccount() {
+  const t = useTranslations("settings");
+  const ta = useTranslations("auth");
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    if (!window.confirm("Delete your account and all your data permanently?")) return;
+    if (!window.confirm(t("deleteConfirm"))) return;
     setPending(true);
     const { error } = await authClient.deleteUser({ password: String(fd.get("password")) });
     setPending(false);
     if (error) {
-      setError(error.message ?? "Could not delete the account.");
+      setError(error.code ? authErrorMessage(error, ta) : t("deleteFailed"));
       return;
     }
     router.push("/login");
@@ -142,11 +158,11 @@ export function DeleteAccount() {
   }
   return (
     <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3">
-      <Field label="Confirm with your password" htmlFor="delete-password">
+      <Field label={t("confirmWithPassword")} htmlFor="delete-password">
         <Input id="delete-password" name="password" type="password" autoComplete="current-password" required />
       </Field>
       <Button type="submit" variant="danger" disabled={pending}>
-        {pending ? "Deleting…" : "Delete my account"}
+        {pending ? t("deleting") : t("deleteButton")}
       </Button>
       {error && <p className="w-full text-sm text-red-600">{error}</p>}
     </form>

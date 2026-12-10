@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
-import { statusColors, statusLabels } from "@/lib/labels";
+import { useMessages } from "next-intl";
+import { statusColors } from "@/lib/labels";
 import type { ProcessStatus } from "@/db/schema";
 
 export function cx(...classes: (string | false | null | undefined)[]) {
@@ -94,9 +95,10 @@ export function Card({ className, ...props }: ComponentProps<"div">) {
 }
 
 export function StatusBadge({ status }: { status: ProcessStatus }) {
+  const { enums } = useMessages();
   return (
     <span className={cx("inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap", statusColors[status])}>
-      {statusLabels[status]}
+      {enums.status[status]}
     </span>
   );
 }

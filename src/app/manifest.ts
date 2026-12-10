@@ -1,10 +1,12 @@
 import type { MetadataRoute } from "next";
+import { getTranslations } from "next-intl/server";
 
-export default function manifest(): MetadataRoute.Manifest {
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const t = await getTranslations("meta");
   return {
     name: "job-control",
     short_name: "job-control",
-    description: "Track job offers and hiring processes.",
+    description: t("manifestDescription"),
     start_url: "/processes",
     display: "standalone",
     background_color: "#f8fafc",

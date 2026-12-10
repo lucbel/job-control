@@ -2,11 +2,15 @@
 
 import Link from "next/link";
 import { useCallback, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button, Field, Input } from "@/components/ui";
 import { Turnstile } from "@/components/turnstile";
 import { authClient } from "@/lib/auth-client";
+import { authErrorMessage } from "@/lib/auth-errors";
 
 export function ForgotPasswordForm({ siteKey }: { siteKey: string | null }) {
+  const t = useTranslations("auth");
+  const tc = useTranslations("common");
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -24,7 +28,7 @@ export function ForgotPasswordForm({ siteKey }: { siteKey: string | null }) {
     );
     setPending(false);
     if (error) {
-      setError(error.status === 429 ? "Too many requests. Try again in a few minutes." : (error.message ?? "Something went wrong."));
+      setError(error.status === 429 ? t("tooManyRequests") : authErrorMessage(error, t));
       return;
     }
     setDone(true);
@@ -33,10 +37,10 @@ export function ForgotPasswordForm({ siteKey }: { siteKey: string | null }) {
   if (done) {
     return (
       <div className="space-y-3">
-        <h1 className="text-xl font-semibold">Check your email</h1>
-        <p className="text-sm text-slate-600">If an account exists for that address, we sent a link to reset the password.</p>
+        <h1 className="text-xl font-semibold">{t("checkEmail")}</h1>
+        <p className="text-sm text-slate-600">{t("resetSent")}</p>
         <Link href="/login" className="text-sm text-blue-700 hover:underline">
-          Back to log in
+          {t("backToLogin")}
         </Link>
       </div>
     );
@@ -44,17 +48,17 @@ export function ForgotPasswordForm({ siteKey }: { siteKey: string | null }) {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <h1 className="text-xl font-semibold">Reset your password</h1>
-      <Field label="Email" htmlFor="email">
+      <h1 className="text-xl font-semibold">{t("resetTitle")}</h1>
+      <Field label={tc("email")} htmlFor="email">
         <Input id="email" name="email" type="email" autoComplete="email" required />
       </Field>
       <Turnstile siteKey={siteKey} onToken={onToken} />
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       <Button type="submit" className="w-full" disabled={pending || (!!siteKey && !captcha)}>
-        {pending ? "Sending…" : "Send reset link"}
+        {pending ? t("sending") : t("sendResetLink")}
       </Button>
       <Link href="/login" className="block text-sm text-blue-700 hover:underline">
-        Back to log in
+        {t("backToLogin")}
       </Link>
     </form>
   );

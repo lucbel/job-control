@@ -1,22 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { ConfirmButton, SubmitButton } from "@/components/form";
 import { Button, Card, EmptyState, LinkButton, Select, StatusBadge, Tag, cx, Input } from "@/components/ui";
 import { FINAL_STATUSES } from "@/db/schema";
 import { getProcessDetail } from "@/lib/data";
 import { annualEquivalent, compensationSummary, formatBytes, formatDate, formatDateTime, formatMoney } from "@/lib/format";
-import {
-  attachmentKindLabels,
-  contractTimeTypeLabels,
-  contractTypeLabels,
-  feedbackSourceLabels,
-  interviewFormatLabels,
-  interviewResultLabels,
-  interviewTypeLabels,
-  statusLabels,
-  wfhPolicyLabels,
-} from "@/lib/labels";
 import { requireUser } from "@/lib/session";
 import { MAX_UPLOAD_BYTES } from "@/lib/storage";
 import { dateToLocalInput, getTimeZone } from "@/lib/tz";
@@ -35,7 +25,9 @@ import {
 } from "../actions";
 import { ChangeStatusDialog, ContactForm, FeedbackForm, InterviewForm, UploadForm } from "./client";
 
-export const metadata: Metadata = { title: "Process" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("process"))("pageTitle") };
+}
 
 const TABS = ["summary", "interviews", "feedback", "contacts", "documents", "history"] as const;
 type Tab = (typeof TABS)[number];
@@ -59,8 +51,18 @@ export default async function ProcessPage({ params, searchParams }: PageProps<"/
   const { id } = await params;
   const sp = await searchParams;
   const tab: Tab = TABS.includes(sp.tab as Tab) ? (sp.tab as Tab) : "summary";
-  const [detail, tz] = await Promise.all([getProcessDetail(user.id, id), getTimeZone()]);
+  const [detail, tz, locale, { enums }] = await Promise.all([getProcessDetail(user.id, id), getTimeZone(), getLocale(), getMessages()]);
   if (!detail) notFound();
+  const [t, tc, tf, ti, tfb, tct, td] = await Promise.all([
+    getTranslations("process"),
+    getTranslations("common"),
+    getTranslations("format"),
+    getTranslations("interviews"),
+    getTranslations("feedback"),
+    getTranslations("contacts"),
+    getTranslations("documents"),
+  ]);
+  const pay = compensationSummary(detail.process, locale, tf);
   const { process: p, company } = detail;
   const billableDays = (user as { billableDaysPerYear?: number }).billableDaysPerYear ?? 220;
   const isFinal = (FINAL_STATUSES as readonly string[]).includes(p.status);
@@ -72,7 +74,7 @@ export default async function ProcessPage({ params, searchParams }: PageProps<"/
     documents: detail.attachments.length,
   };
   const interviewOptions = Object.fromEntries(
-    detail.interviews.map((i) => [i.id, `${interviewTypeLabels[i.type]} · ${formatDateTime(i.scheduledAt, tz)}`]),
+    detail.interviews.map((i) => [i.id, `${enums.interviewType[i.type]} · ${formatDateTime(i.scheduledAt, tz, locale)}`]),
   );
   const annual = annualEquivalent(p, billableDays);
 
@@ -80,7 +82,7 @@ export default async function ProcessPage({ params, searchParams }: PageProps<"/
     <>
       <div className="mb-4">
         <Link href="/processes" className="text-sm text-blue-700 hover:underline">
-          ← Processes
+          {t("backToList")}
         </Link>
       </div>
 
@@ -89,30 +91,30 @@ export default async function ProcessPage({ params, searchParams }: PageProps<"/
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-semibold text-slate-900">{p.title}</h1>
             <StatusBadge status={p.status} />
-            {p.archived && <Tag>Archived</Tag>}
+            {p.archived && <Tag>{tc("archived")}</Tag>}
           </div>
           <p className="mt-1 text-slate-600">
             {company.name}
             {p.location ? ` · ${p.location}` : ""}
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <Tag>{contractTypeLabels[p.contractType]}</Tag>
-            <Tag>{contractTimeTypeLabels[p.contractTimeType]}</Tag>
+            <Tag>{enums.contractType[p.contractType]}</Tag>
+            <Tag>{enums.contractTimeType[p.contractTimeType]}</Tag>
             <Tag>
-              {wfhPolicyLabels[p.wfhPolicy]}
-              {p.wfhPolicy === "hybrid" && p.onSiteDaysPerWeek !== null ? ` (${p.onSiteDaysPerWeek} days on-site)` : ""}
+              {enums.wfhPolicy[p.wfhPolicy]}
+              {p.wfhPolicy === "hybrid" && p.onSiteDaysPerWeek !== null ? ` ${t("onSiteDays", { days: p.onSiteDaysPerWeek })}` : ""}
             </Tag>
-            {compensationSummary(p) && <Tag>{compensationSummary(p)}</Tag>}
+            {pay && <Tag>{pay}</Tag>}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <ChangeStatusDialog action={changeStatus.bind(null, p.id)} current={p.status} />
           <LinkButton href={`/processes/${p.id}/edit`} variant="secondary">
-            Edit
+            {tc("edit")}
           </LinkButton>
           <form action={setArchived.bind(null, p.id, !p.archived)}>
             <SubmitButton variant="secondary" pendingText="…">
-              {p.archived ? "Unarchive" : "Archive"}
+              {p.archived ? t("unarchive") : t("archive")}
             </SubmitButton>
           </form>
         </div>
@@ -120,35 +122,35 @@ export default async function ProcessPage({ params, searchParams }: PageProps<"/
 
       {sp.suggest === "interviewing" && p.status !== "interviewing" && !isFinal && (
         <Card className="mb-6 flex flex-wrap items-center justify-between gap-3 border-violet-200 bg-violet-50">
-          <p className="text-sm text-violet-900">You added the first interview. Move this process to “Interviewing”?</p>
+          <p className="text-sm text-violet-900">{t("suggestInterviewing")}</p>
           <form
             action={async () => {
               "use server";
               const fd = new FormData();
               fd.set("status", "interviewing");
               fd.set("changedAt", new Date().toISOString().slice(0, 10));
-              fd.set("comment", "First interview scheduled");
+              fd.set("comment", (await getTranslations("process"))("firstInterviewComment"));
               await changeStatus(p.id, {}, fd);
             }}
           >
-            <SubmitButton pendingText="Moving…">Move to Interviewing</SubmitButton>
+            <SubmitButton pendingText={t("moving")}>{t("moveToInterviewing")}</SubmitButton>
           </form>
         </Card>
       )}
 
-      <nav className="-mx-4 mb-6 overflow-x-auto px-4 sm:mx-0 sm:px-0" aria-label="Sections">
+      <nav className="-mx-4 mb-6 overflow-x-auto px-4 sm:mx-0 sm:px-0" aria-label={(await getTranslations("nav"))("sections")}>
         <div className="flex min-w-max gap-1 border-b border-slate-200">
-          {TABS.map((t) => (
+          {TABS.map((name) => (
             <Link
-              key={t}
-              href={`/processes/${p.id}${t === "summary" ? "" : `?tab=${t}`}`}
+              key={name}
+              href={`/processes/${p.id}${name === "summary" ? "" : `?tab=${name}`}`}
               className={cx(
-                "-mb-px border-b-2 px-3 py-2 text-sm font-medium capitalize",
-                tab === t ? "border-blue-600 text-blue-700" : "border-transparent text-slate-600 hover:text-slate-900",
+                "-mb-px border-b-2 px-3 py-2 text-sm font-medium",
+                tab === name ? "border-blue-600 text-blue-700" : "border-transparent text-slate-600 hover:text-slate-900",
               )}
             >
-              {t}
-              {counts[t] ? <span className="ml-1 text-xs text-slate-500">{counts[t]}</span> : null}
+              {t(`tabs.${name}`)}
+              {counts[name] ? <span className="ml-1 text-xs text-slate-500">{counts[name]}</span> : null}
             </Link>
           ))}
         </div>
@@ -159,48 +161,48 @@ export default async function ProcessPage({ params, searchParams }: PageProps<"/
           <Card>
             <Dl
               items={[
-                ["Company", company.name],
-                ["Offer", p.offerUrl ? <a href={p.offerUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-blue-700 hover:underline">{p.offerUrl}</a> : null],
-                ["Source", p.source],
-                ["Status", statusLabels[p.status]],
-                ["Contract type", contractTypeLabels[p.contractType]],
-                ["Contract time", contractTimeTypeLabels[p.contractTimeType]],
-                ["Work from home policy", wfhPolicyLabels[p.wfhPolicy]],
-                ["On-site days per week", p.wfhPolicy === "hybrid" ? p.onSiteDaysPerWeek : null],
-                ["Location", p.location],
-                [p.contractType === "freelance" ? "Daily rate" : "Annual gross salary", compensationSummary(p)],
+                [t("fields.company"), company.name],
+                [t("fields.offer"), p.offerUrl ? <a href={p.offerUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-blue-700 hover:underline">{p.offerUrl}</a> : null],
+                [t("fields.source"), p.source],
+                [t("fields.status"), enums.status[p.status]],
+                [t("fields.contractType"), enums.contractType[p.contractType]],
+                [t("fields.contractTime"), enums.contractTimeType[p.contractTimeType]],
+                [t("fields.wfhPolicy"), enums.wfhPolicy[p.wfhPolicy]],
+                [t("fields.onSiteDays"), p.wfhPolicy === "hybrid" ? p.onSiteDaysPerWeek : null],
+                [t("fields.location"), p.location],
+                [p.contractType === "freelance" ? t("fields.dailyRate") : t("fields.annualSalary"), pay],
                 [
-                  "Annual equivalent",
+                  t("fields.annualEquivalent"),
                   p.contractType === "freelance" && annual
-                    ? `${formatMoney(annual, p.currency)} (${billableDays} billable days, indicative)`
+                    ? t("fields.annualEquivalentValue", { amount: formatMoney(annual, p.currency, locale) ?? "", days: billableDays })
                     : null,
                 ],
-                ["Contract start", formatDate(p.contractStartDate)],
-                ["Contract end", formatDate(p.contractEndDate)],
-                ["Applied on", formatDate(p.appliedAt)],
-                ["Deadline", formatDate(p.deadline)],
-                ["Priority", p.priority ? `${p.priority} / 5` : null],
-                ["Interest", p.interest ? `${p.interest} / 5` : null],
+                [t("fields.contractStart"), formatDate(p.contractStartDate, locale)],
+                [t("fields.contractEnd"), formatDate(p.contractEndDate, locale)],
+                [t("fields.appliedOn"), formatDate(p.appliedAt, locale)],
+                [t("fields.deadline"), formatDate(p.deadline, locale)],
+                [t("fields.priority"), p.priority ? tc("outOfFive", { value: p.priority }) : null],
+                [t("fields.interest"), p.interest ? tc("outOfFive", { value: p.interest }) : null],
               ]}
             />
           </Card>
           {p.notes && (
             <Card>
-              <h2 className="mb-2 text-sm font-semibold text-slate-900">Notes</h2>
+              <h2 className="mb-2 text-sm font-semibold text-slate-900">{t("notes")}</h2>
               <p className="whitespace-pre-wrap text-sm text-slate-700">{p.notes}</p>
             </Card>
           )}
           {p.description && (
             <Card>
-              <h2 className="mb-2 text-sm font-semibold text-slate-900">Job description</h2>
+              <h2 className="mb-2 text-sm font-semibold text-slate-900">{t("description")}</h2>
               <p className="whitespace-pre-wrap text-sm text-slate-700">{p.description}</p>
             </Card>
           )}
           <Card className="border-red-200">
-            <h2 className="text-sm font-semibold text-slate-900">Delete process</h2>
-            <p className="mt-1 mb-3 text-sm text-slate-600">Deletes the process with its interviews, feedback, history and documents.</p>
+            <h2 className="text-sm font-semibold text-slate-900">{t("deleteTitle")}</h2>
+            <p className="mt-1 mb-3 text-sm text-slate-600">{t("deleteText")}</p>
             <form action={deleteProcess.bind(null, p.id)}>
-              <ConfirmButton message="Delete this process permanently? This cannot be undone.">Delete process</ConfirmButton>
+              <ConfirmButton message={t("deleteConfirm")}>{t("deleteTitle")}</ConfirmButton>
             </form>
           </Card>
         </div>
@@ -209,7 +211,7 @@ export default async function ProcessPage({ params, searchParams }: PageProps<"/
       {tab === "interviews" && (
         <div className="space-y-6">
           {detail.interviews.length === 0 ? (
-            <EmptyState>No interviews yet.</EmptyState>
+            <EmptyState>{ti("empty")}</EmptyState>
           ) : (
             <ul className="space-y-3">
               {detail.interviews.map((i) => (
@@ -218,28 +220,28 @@ export default async function ProcessPage({ params, searchParams }: PageProps<"/
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <p className="font-medium text-slate-900">
-                          {interviewTypeLabels[i.type]}
-                          {i.round ? ` · round ${i.round}` : ""}
+                          {enums.interviewType[i.type]}
+                          {i.round ? ` · ${ti("round", { round: i.round })}` : ""}
                         </p>
                         <p className="text-sm text-slate-600">
-                          {formatDateTime(i.scheduledAt, tz)}
-                          {i.durationMinutes ? ` · ${i.durationMinutes} min` : ""} · {interviewFormatLabels[i.format]}
+                          {formatDateTime(i.scheduledAt, tz, locale)}
+                          {i.durationMinutes ? ` · ${ti("minutes", { minutes: i.durationMinutes })}` : ""} · {enums.interviewFormat[i.format]}
                         </p>
                       </div>
-                      <Tag>{interviewResultLabels[i.result]}</Tag>
+                      <Tag>{enums.interviewResult[i.result]}</Tag>
                     </div>
                     <div className="mt-3 space-y-1 text-sm text-slate-700">
-                      {i.location && <p className="break-words">Where: {i.location}</p>}
-                      {i.interviewers && <p>With: {i.interviewers}</p>}
+                      {i.location && <p className="break-words">{ti("where", { location: i.location })}</p>}
+                      {i.interviewers && <p>{ti("with", { people: i.interviewers })}</p>}
                       {i.preparation && <p className="whitespace-pre-wrap">{i.preparation}</p>}
                     </div>
                     <div className="mt-3 flex gap-2">
                       <LinkButton href={`/processes/${p.id}?tab=interviews&edit=${i.id}#interview-form`} variant="secondary">
-                        Edit
+                        {tc("edit")}
                       </LinkButton>
                       <form action={deleteInterview.bind(null, p.id, i.id)}>
-                        <ConfirmButton message="Delete this interview?" variant="ghost">
-                          Delete
+                        <ConfirmButton message={ti("deleteConfirm")} variant="ghost">
+                          {tc("delete")}
                         </ConfirmButton>
                       </form>
                     </div>
@@ -249,11 +251,11 @@ export default async function ProcessPage({ params, searchParams }: PageProps<"/
             </ul>
           )}
           <Card id="interview-form">
-            <h2 className="mb-4 text-base font-semibold">{editingInterview ? "Edit interview" : "Add interview"}</h2>
+            <h2 className="mb-4 text-base font-semibold">{editingInterview ? ti("editTitle") : ti("addTitle")}</h2>
             <InterviewForm
               key={editingInterview?.id ?? "new"}
               action={saveInterview.bind(null, p.id, editingInterview?.id ?? null)}
-              submitLabel={editingInterview ? "Save interview" : "Add interview"}
+              submitLabel={editingInterview ? ti("save") : ti("add")}
               initial={{
                 scheduledAt: editingInterview ? dateToLocalInput(editingInterview.scheduledAt, tz) : "",
                 durationMinutes: editingInterview?.durationMinutes?.toString() ?? "60",
@@ -273,7 +275,7 @@ export default async function ProcessPage({ params, searchParams }: PageProps<"/
       {tab === "feedback" && (
         <div className="space-y-6">
           {detail.feedback.length === 0 ? (
-            <EmptyState>No feedback yet.</EmptyState>
+            <EmptyState>{tfb("empty")}</EmptyState>
           ) : (
             <ul className="space-y-3">
               {detail.feedback.map((f) => (
@@ -281,17 +283,17 @@ export default async function ProcessPage({ params, searchParams }: PageProps<"/
                   <Card>
                     <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                       <p className="font-medium text-slate-900">
-                        {feedbackSourceLabels[f.source]} · {formatDate(f.receivedAt)}
+                        {enums.feedbackSource[f.source]} · {formatDate(f.receivedAt, locale)}
                         {f.interviewId && interviewOptions[f.interviewId] ? (
                           <span className="font-normal text-slate-600"> · {interviewOptions[f.interviewId]}</span>
                         ) : null}
                       </p>
-                      {f.rating && <Tag>{f.rating} / 5</Tag>}
+                      {f.rating && <Tag>{tc("outOfFive", { value: f.rating })}</Tag>}
                     </div>
                     <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">{f.body}</p>
                     <form action={deleteFeedback.bind(null, p.id, f.id)} className="mt-2">
-                      <ConfirmButton message="Delete this feedback?" variant="ghost">
-                        Delete
+                      <ConfirmButton message={tfb("deleteConfirm")} variant="ghost">
+                        {tc("delete")}
                       </ConfirmButton>
                     </form>
                   </Card>
@@ -300,7 +302,7 @@ export default async function ProcessPage({ params, searchParams }: PageProps<"/
             </ul>
           )}
           <Card>
-            <h2 className="mb-4 text-base font-semibold">Add feedback</h2>
+            <h2 className="mb-4 text-base font-semibold">{tfb("addTitle")}</h2>
             <FeedbackForm action={addFeedback.bind(null, p.id)} interviews={interviewOptions} />
           </Card>
         </div>
@@ -309,7 +311,7 @@ export default async function ProcessPage({ params, searchParams }: PageProps<"/
       {tab === "contacts" && (
         <div className="space-y-6">
           {detail.contacts.length === 0 ? (
-            <EmptyState>No contacts linked to this process.</EmptyState>
+            <EmptyState>{tct("empty")}</EmptyState>
           ) : (
             <ul className="grid gap-3 sm:grid-cols-2">
               {detail.contacts.map(({ contact: c, processRole }) => (
@@ -322,13 +324,13 @@ export default async function ProcessPage({ params, searchParams }: PageProps<"/
                       {c.phone && <a href={`tel:${c.phone}`} className="block text-blue-700 hover:underline">{c.phone}</a>}
                       {c.linkedinUrl && (
                         <a href={c.linkedinUrl} target="_blank" rel="noopener noreferrer nofollow" className="block text-blue-700 hover:underline">
-                          LinkedIn
+                          {tct("linkedin")}
                         </a>
                       )}
                       {c.notes && <p className="whitespace-pre-wrap text-slate-700">{c.notes}</p>}
                     </div>
                     <form action={unlinkContact.bind(null, p.id, c.id)} className="mt-2">
-                      <SubmitButton variant="ghost" pendingText="…">Remove from process</SubmitButton>
+                      <SubmitButton variant="ghost" pendingText="…">{tct("remove")}</SubmitButton>
                     </form>
                   </Card>
                 </li>
@@ -337,11 +339,11 @@ export default async function ProcessPage({ params, searchParams }: PageProps<"/
           )}
           {detail.companyContacts.some((c) => !detail.contacts.find((l) => l.contact.id === c.id)) && (
             <Card>
-              <h2 className="mb-4 text-base font-semibold">Link a contact from {company.name}</h2>
+              <h2 className="mb-4 text-base font-semibold">{tct("linkTitle", { company: company.name })}</h2>
               <form action={linkContact.bind(null, p.id)} className="grid gap-3 sm:grid-cols-[2fr_2fr_auto] sm:items-end">
                 <Select
                   name="contactId"
-                  aria-label="Contact"
+                  aria-label={tct("contact")}
                   required
                   options={Object.fromEntries(
                     detail.companyContacts
@@ -349,13 +351,13 @@ export default async function ProcessPage({ params, searchParams }: PageProps<"/
                       .map((c) => [c.id, c.role ? `${c.name} (${c.role})` : c.name]),
                   )}
                 />
-                <Input name="processRole" placeholder="Role in this process" aria-label="Role in this process" maxLength={100} />
-                <SubmitButton variant="secondary">Link</SubmitButton>
+                <Input name="processRole" placeholder={tct("roleInProcess")} aria-label={tct("roleInProcess")} maxLength={100} />
+                <SubmitButton variant="secondary">{tct("link")}</SubmitButton>
               </form>
             </Card>
           )}
           <Card>
-            <h2 className="mb-4 text-base font-semibold">Add a new contact</h2>
+            <h2 className="mb-4 text-base font-semibold">{tct("addTitle")}</h2>
             <ContactForm action={addContact.bind(null, p.id)} />
           </Card>
         </div>
@@ -364,7 +366,7 @@ export default async function ProcessPage({ params, searchParams }: PageProps<"/
       {tab === "documents" && (
         <div className="space-y-6">
           {detail.attachments.length === 0 ? (
-            <EmptyState>No documents yet. Upload the CV you sent, your cover letter or the job description.</EmptyState>
+            <EmptyState>{td("empty")}</EmptyState>
           ) : (
             <Card className="p-0 sm:p-0">
               <ul className="divide-y divide-slate-100">
@@ -375,12 +377,12 @@ export default async function ProcessPage({ params, searchParams }: PageProps<"/
                         {a.originalName}
                       </a>
                       <p className="text-xs text-slate-500">
-                        {attachmentKindLabels[a.kind]} · {formatBytes(a.sizeBytes)} · uploaded {formatDate(a.createdAt)}
+                        {enums.attachmentKind[a.kind]} · {formatBytes(a.sizeBytes, locale)} · {td("uploaded", { date: formatDate(a.createdAt, locale) })}
                       </p>
                     </div>
                     <form action={deleteAttachment.bind(null, p.id, a.id)}>
-                      <ConfirmButton message={`Delete ${a.originalName}?`} variant="ghost">
-                        Delete
+                      <ConfirmButton message={td("deleteConfirm", { name: a.originalName })} variant="ghost">
+                        {tc("delete")}
                       </ConfirmButton>
                     </form>
                   </li>
@@ -389,7 +391,7 @@ export default async function ProcessPage({ params, searchParams }: PageProps<"/
             </Card>
           )}
           <Card>
-            <h2 className="mb-4 text-base font-semibold">Upload a document</h2>
+            <h2 className="mb-4 text-base font-semibold">{td("uploadTitle")}</h2>
             <UploadForm processId={p.id} maxMb={Math.round(MAX_UPLOAD_BYTES / 1024 / 1024)} />
           </Card>
         </div>
@@ -400,25 +402,29 @@ export default async function ProcessPage({ params, searchParams }: PageProps<"/
   );
 }
 
-function History({ detail, tz }: { detail: NonNullable<Awaited<ReturnType<typeof getProcessDetail>>>; tz: string }) {
+async function History({ detail, tz }: { detail: NonNullable<Awaited<ReturnType<typeof getProcessDetail>>>; tz: string }) {
+  const [t, locale, { enums }] = await Promise.all([getTranslations("history"), getLocale(), getMessages()]);
   type Event = { at: Date; title: string; body?: string | null; kind: "status" | "interview" | "feedback" };
   const events: Event[] = [
     ...detail.history.map((h) => ({
       at: h.changedAt,
       kind: "status" as const,
-      title: h.fromStatus ? `${statusLabels[h.fromStatus]} → ${statusLabels[h.toStatus]}` : `Created as ${statusLabels[h.toStatus]}`,
-      body: h.comment,
+      title: h.fromStatus
+        ? `${enums.status[h.fromStatus]} → ${enums.status[h.toStatus]}`
+        : t("created", { status: enums.status[h.toStatus] }),
+      // Processes created before translations stored this English comment; the title already says it.
+      body: h.comment === "Process created" ? null : h.comment,
     })),
     ...detail.interviews.map((i) => ({
       at: i.scheduledAt,
       kind: "interview" as const,
-      title: `${interviewTypeLabels[i.type]} interview (${interviewResultLabels[i.result].toLowerCase()})`,
-      body: i.interviewers ? `With ${i.interviewers}` : null,
+      title: t("interview", { type: enums.interviewType[i.type], result: enums.interviewResult[i.result].toLocaleLowerCase(locale) }),
+      body: i.interviewers ? t("with", { people: i.interviewers }) : null,
     })),
     ...detail.feedback.map((f) => ({
       at: new Date(`${f.receivedAt}T12:00:00Z`),
       kind: "feedback" as const,
-      title: `Feedback from ${feedbackSourceLabels[f.source].toLowerCase()}`,
+      title: t("feedbackFrom", { source: enums.feedbackSource[f.source] }),
       body: f.body,
     })),
   ].sort((a, b) => b.at.getTime() - a.at.getTime());
@@ -429,7 +435,7 @@ function History({ detail, tz }: { detail: NonNullable<Awaited<ReturnType<typeof
       {events.map((e, i) => (
         <li key={i} className="relative">
           <span className={cx("absolute top-1.5 -left-[29px] h-2.5 w-2.5 rounded-full ring-4 ring-slate-50", dot[e.kind])} />
-          <p className="text-xs text-slate-500">{e.kind === "interview" ? formatDateTime(e.at, tz) : formatDate(e.at)}</p>
+          <p className="text-xs text-slate-500">{e.kind === "interview" ? formatDateTime(e.at, tz, locale) : formatDate(e.at, locale)}</p>
           <p className="text-sm font-medium text-slate-900">{e.title}</p>
           {e.body && <p className="mt-0.5 line-clamp-3 whitespace-pre-wrap text-sm text-slate-600">{e.body}</p>}
         </li>

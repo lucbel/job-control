@@ -2,7 +2,7 @@
 
 A responsive web app (works on mobile and desktop, installable as a PWA) to track job offers and the whole hiring process through to getting hired. Multi-user with open registration. Hosted at https://jobcontrol.moifi.com.
 
-The plan is in [docs/plan.md](docs/plan.md). The application UI and all documentation are in English.
+The plan is in [docs/plan.md](docs/plan.md). The code and all documentation are in English; the app is available in English, Spanish and French (see [Languages](#languages)).
 
 ## Features (phase 1)
 
@@ -11,7 +11,8 @@ The plan is in [docs/plan.md](docs/plan.md). The application UI and all document
 - Process properties: company, role, offer link, location, contract type (freelance with a daily rate, or contract with an annual gross salary), full time or partial, remote / hybrid / on-site (with on-site days), optional contract start and end dates, priority, interest, source, notes.
 - Inside a process: change status (with a note and a history), interviews, feedback, contacts, documents (CV, cover letter, job description, other), timeline.
 - Documents: 10 MB per file, 100 MB per user, content type checked from the file bytes, downloads only for the owner.
-- Calendar of upcoming interviews, companies list, settings (default currency, billable days per year), CSV export.
+- Calendar of upcoming interviews, companies list, settings (language, default currency, billable days per year), CSV export.
+- Languages: English, Spanish and French, for the whole UI, emails, validation messages, dates and money.
 
 ## Stack
 
@@ -75,9 +76,37 @@ npx playwright install --with-deps chromium     # browser for the tests (asks fo
 | Documents | Content check by file signature (real vs. disguised files) | Upload, rejection of a fake PDF, download with `nosniff`, no download or upload by another user |
 | Other pages | Money formatting, CSV escaping (formula injection) | Calendar, companies, settings (billable days change the annual equivalent), CSV export, admin page only for admins |
 | Security | | Users only see their own processes (pages, edit, export) |
+| Languages | Every language has the same keys and placeholders as English, Accept-Language detection, translated validation messages, money and dates per language | Browser language (and English fallback), language picker on the login page, sign-up and reset emails in the user's language, settings change, account language wins on another device |
 | Mobile | | Phone layout: no sideways scrolling, bottom navigation |
 
 Not covered yet: real SMTP sending, the Turnstile captcha, the registration-closed mode, unverified-account cleanup, rate limits (turned off in the tests with `AUTH_RATE_LIMIT=off`), and the Docker/Nginx deployment.
+
+## Languages
+
+The app is translated with [next-intl](https://next-intl.dev) into English (`en`), Spanish (`es`) and French (`fr`). URLs are the same in every language.
+
+The language of each request is, in order:
+
+1. the signed-in user's setting (Settings → Language, stored in `user.locale`);
+2. the `locale` cookie, set by the language picker at the bottom of the login and sign-up pages;
+3. the browser's `Accept-Language` header;
+4. English.
+
+New accounts keep the language they signed up in, and their emails (verification, password reset) are sent in the account's language. Dates and amounts use that language's format (`en-GB`, `es-ES`, `fr-FR`).
+
+Where things are:
+
+- `messages/en.json`, `es.json`, `fr.json`: all texts, grouped by page. English is the reference.
+- `src/i18n/config.ts`: the list of languages, their names and date/number formats.
+- `src/i18n/request.ts` and `locale.ts`: how the language is chosen.
+- Enum labels (statuses, contract types…) are under `enums` in the messages; the database keeps the codes, and CSV exports use the codes.
+
+To change a text, edit it in the three files. To add a language (for example German):
+
+1. Copy `messages/en.json` to `messages/de.json` and translate the values (keep the keys, the `{placeholders}` and the `<tags>`).
+2. In `src/i18n/config.ts`, add `"de"` to `LOCALES`, `LOCALE_NAMES` (`"Deutsch"`) and `INTL_LOCALE` (`"de-DE"`).
+3. In `src/i18n/messages.ts`, import the file and add it to `MESSAGES`.
+4. Run `npm test`: it checks that every language has exactly the English keys and the same placeholders.
 
 ## Email
 

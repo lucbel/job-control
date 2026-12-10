@@ -1,6 +1,9 @@
 import fs from "node:fs";
 import { rootCertificates } from "node:tls";
 import nodemailer from "nodemailer";
+import { createTranslator } from "next-intl";
+import type { Locale } from "@/i18n/config";
+import { MESSAGES } from "@/i18n/messages";
 
 type Mail = { to: string; subject: string; text: string; html?: string };
 
@@ -87,8 +90,16 @@ export async function sendMail(mail: Mail) {
   }
 }
 
+/** Translator for the email texts ("email" in messages/*.json) in the recipient's language. */
+export function mailTranslator(locale: Locale) {
+  return createTranslator({ locale, messages: MESSAGES[locale], namespace: "email" });
+}
+
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 export function linkEmail(intro: string, url: string, outro: string) {
   const text = `${intro}\n\n${url}\n\n${outro}\n\n— job-control`;
-  const html = `<p>${intro}</p><p><a href="${url}">${url}</a></p><p>${outro}</p><p>— job-control</p>`;
+  const [i, u, o] = [intro, url, outro].map(escapeHtml);
+  const html = `<p>${i}</p><p><a href="${u}">${u}</a></p><p>${o}</p><p>— job-control</p>`;
   return { text, html };
 }

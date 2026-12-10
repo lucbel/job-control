@@ -1,12 +1,17 @@
 import type { Metadata, Viewport } from "next";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
 import { TimeZoneCookie } from "@/components/time-zone-cookie";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: { default: "job-control", template: "%s · job-control" },
-  description: "Track job offers and hiring processes from application to contract.",
-  applicationName: "job-control",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("meta");
+  return {
+    title: { default: "job-control", template: "%s · job-control" },
+    description: t("description"),
+    applicationName: "job-control",
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#2563eb",
@@ -14,12 +19,15 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
   return (
-    <html lang="en">
+    <html lang={locale}>
       <body className="min-h-dvh font-sans">
-        <TimeZoneCookie />
-        {children}
+        <NextIntlClientProvider>
+          <TimeZoneCookie />
+          {children}
+        </NextIntlClientProvider>
       </body>
     </html>
   );

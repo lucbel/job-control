@@ -34,6 +34,20 @@ export async function linkFromEmail(to: string, pattern: RegExp, timeoutMs = 10_
   throw new Error(`No email to ${to} with a link matching ${pattern}`);
 }
 
+/** The newest email sent to `to` (waits for it). */
+export async function lastEmailTo(to: string, timeoutMs = 10_000): Promise<Mail> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const mails: Mail[] = fs.existsSync(OUTBOX)
+      ? fs.readdirSync(OUTBOX).map((f) => JSON.parse(fs.readFileSync(path.join(OUTBOX, f), "utf8")))
+      : [];
+    const mail = mails.filter((m) => m.to === to).sort((a, b) => b.at.localeCompare(a.at))[0];
+    if (mail) return mail;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(`No email to ${to}`);
+}
+
 export async function fillSignUp(page: Page, name: string, email: string, password = PASSWORD) {
   await page.goto("/signup");
   await page.fill("#name", name);

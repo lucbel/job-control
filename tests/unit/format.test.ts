@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { annualEquivalent, compensationSummary, formatBytes, formatMoney } from "@/lib/format";
+import { createTranslator } from "next-intl";
+import { annualEquivalent, compensationSummary, formatBytes, formatDate, formatMoney } from "@/lib/format";
+import { MESSAGES } from "@/i18n/messages";
+
+const fmt = (locale: "en" | "es" | "fr") => createTranslator({ locale, messages: MESSAGES[locale], namespace: "format" });
 import { toCsv } from "@/lib/csv";
 
 describe("money", () => {
@@ -10,9 +14,21 @@ describe("money", () => {
   });
 
   it("summarises pay by contract type", () => {
-    expect(compensationSummary({ contractType: "freelance", dailyRate: "450", annualGrossSalary: null, currency: "EUR" })).toBe("€450/day");
-    expect(compensationSummary({ contractType: "contract", dailyRate: null, annualGrossSalary: "55000", currency: "EUR" })).toBe("€55,000/year");
-    expect(compensationSummary({ contractType: "contract", dailyRate: null, annualGrossSalary: null, currency: "EUR" })).toBeNull();
+    expect(compensationSummary({ contractType: "freelance", dailyRate: "450", annualGrossSalary: null, currency: "EUR" }, "en", fmt("en"))).toBe("€450/day");
+    expect(compensationSummary({ contractType: "contract", dailyRate: null, annualGrossSalary: "55000", currency: "EUR" }, "en", fmt("en"))).toBe("€55,000/year");
+    expect(compensationSummary({ contractType: "contract", dailyRate: null, annualGrossSalary: null, currency: "EUR" }, "en", fmt("en"))).toBeNull();
+  });
+
+  it("formats money, pay and dates in the user's language", () => {
+    const nbsp = (v: string | null) => v?.replace(/[\u00a0\u202f]/g, " ");
+    expect(nbsp(formatMoney("55000", "EUR", "es"))).toBe("55.000 €");
+    expect(nbsp(formatMoney("55000", "EUR", "fr"))).toBe("55 000 €");
+    expect(nbsp(compensationSummary({ contractType: "freelance", dailyRate: "450", annualGrossSalary: null, currency: "EUR" }, "es", fmt("es")))).toBe("450 €/día");
+    expect(nbsp(compensationSummary({ contractType: "contract", dailyRate: null, annualGrossSalary: "55000", currency: "EUR" }, "fr", fmt("fr")))).toBe("55 000 €/an");
+    expect(formatDate("2026-12-10", "en")).toBe("10 Dec 2026");
+    expect(formatDate("2026-12-10", "es")).toBe("10 dic 2026");
+    expect(formatDate("2026-12-10", "fr")).toBe("10 déc. 2026");
+    expect(formatBytes(5 * 1024 * 1024, "es")).toBe("5,0 MB");
   });
 
   it("annual equivalent = daily rate × billable days", () => {

@@ -96,10 +96,11 @@ describe("other schemas", () => {
   });
 
   it("settings: 3-letter currency and 1-366 billable days", () => {
-    expect(settingsSchema.parse({ name: "R", defaultCurrency: "usd", billableDaysPerYear: "200" })).toMatchObject({
+    expect(settingsSchema.parse({ name: "R", locale: "es", defaultCurrency: "usd", billableDaysPerYear: "200" })).toMatchObject({
       defaultCurrency: "USD",
       billableDaysPerYear: 200,
     });
-    expect(settingsSchema.safeParse({ name: "R", defaultCurrency: "EUR", billableDaysPerYear: "0" }).success).toBe(false);
+    expect(settingsSchema.safeParse({ name: "R", locale: "es", defaultCurrency: "EUR", billableDaysPerYear: "0" }).success).toBe(false);
+    expect(settingsSchema.safeParse({ name: "R", locale: "de", defaultCurrency: "EUR", billableDaysPerYear: "200" }).success).toBe(false);
   });
 });

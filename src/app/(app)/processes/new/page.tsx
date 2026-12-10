@@ -1,18 +1,21 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/ui";
 import { listCompanies } from "@/lib/data";
 import { requireUser } from "@/lib/session";
 import { createProcess } from "../actions";
 import { ProcessForm } from "../process-form";
 
-export const metadata: Metadata = { title: "New process" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("processForm"))("newTitle") };
+}
 
 export default async function NewProcessPage() {
   const user = await requireUser();
-  const companies = await listCompanies(user.id);
+  const [companies, t] = await Promise.all([listCompanies(user.id), getTranslations("processForm")]);
   return (
     <>
-      <PageHeader title="New process" />
+      <PageHeader title={t("newTitle")} />
       <ProcessForm
         action={createProcess}
         isNew

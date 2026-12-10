@@ -36,6 +36,8 @@ export const user = pgTable("user", {
   defaultCurrency: text("default_currency").notNull().default("EUR"),
   billableDaysPerYear: integer("billable_days_per_year").notNull().default(220),
   termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
+  // UI and email language (en, es, fr); null = not chosen yet (browser language)
+  locale: text("locale"),
 });
 
 export const session = pgTable(

@@ -3,6 +3,7 @@
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { db } from "@/db";
 import {
   attachment,
@@ -30,6 +31,7 @@ import {
 } from "@/lib/validation";
 
 const formObject = (fd: FormData) => Object.fromEntries(fd.entries());
+const tv = () => getTranslations("validation");
 
 async function ownedProcess(userId: string, processId: string) {
   const row = await getProcess(userId, processId);
@@ -51,7 +53,9 @@ async function checkCompany(userId: string, c: CompanyChoice): Promise<FormState
     .select({ id: company.id })
     .from(company)
     .where(and(eq(company.id, c.companyId), eq(company.userId, userId)));
-  return row ? null : { error: "Please fix the highlighted fields.", fieldErrors: { companyId: ["Choose a company or add a new one"] } };
+  if (row) return null;
+  const t = await tv();
+  return { error: t("fixFields"), fieldErrors: { companyId: [t("chooseCompany")] } };
 }
 
 /** Returns the company id to use: the chosen one, or a new company (reusing one with the same name). */
@@ -76,7 +80,7 @@ async function touch(processId: string) {
 export async function createProcess(_prev: FormState, fd: FormData): Promise<FormState> {
   const user = await requireUser();
   const parsed = processSchema.safeParse(formObject(fd));
-  if (!parsed.success) return formErrors(parsed.error);
+  if (!parsed.success) return formErrors(parsed.error, await tv());
   const { companyId: _c, newCompanyName: _n, newCompanyWebsite: _w, newCompanyIndustry: _i, ...data } = parsed.data;
   const companyError = await checkCompany(user.id, parsed.data);
   if (companyError) return companyError;
@@ -92,7 +96,7 @@ export async function createProcess(_prev: FormState, fd: FormData): Promise<For
       processId: created.id,
       fromStatus: null,
       toStatus: data.status,
-      comment: "Process created",
+      comment: null, // shown as "Created as <status>" in the history
     });
     return created.id;
   });
@@ -105,7 +109,7 @@ export async function updateProcess(processId: string, _prev: FormState, fd: For
   const user = await requireUser();
   const current = await ownedProcess(user.id, processId);
   const parsed = processSchema.safeParse({ ...formObject(fd), status: current.status });
-  if (!parsed.success) return formErrors(parsed.error);
+  if (!parsed.success) return formErrors(parsed.error, await tv());
   const { companyId: _c, newCompanyName: _n, newCompanyWebsite: _w, newCompanyIndustry: _i, status: _status, ...data } =
     parsed.data;
   const companyError = await checkCompany(user.id, parsed.data);
@@ -150,9 +154,9 @@ export async function changeStatus(processId: string, _prev: FormState, fd: Form
   const user = await requireUser();
   const current = await ownedProcess(user.id, processId);
   const parsed = statusChangeSchema.safeParse(formObject(fd));
-  if (!parsed.success) return formErrors(parsed.error);
+  if (!parsed.success) return formErrors(parsed.error, await tv());
   const { status, changedAt, comment } = parsed.data;
-  if (status === current.status && !comment) return { error: "Pick a different status or add a comment." };
+  if (status === current.status && !comment) return { error: (await tv())("statusUnchanged") };
 
   // The status and its history row are written in one transaction so they never diverge.
   await db.transaction(async (tx) => {
@@ -186,13 +190,16 @@ export async function saveInterview(
   const user = await requireUser();
   const proc = await ownedProcess(user.id, processId);
   const parsed = interviewSchema.safeParse(formObject(fd));
-  if (!parsed.success) return formErrors(parsed.error);
+  if (!parsed.success) return formErrors(parsed.error, await tv());
   const scheduledAt = localInputToDate(parsed.data.scheduledAt, await getTimeZone());
-  if (!scheduledAt) return { error: "Pick a valid date and time.", fieldErrors: { scheduledAt: ["Invalid date"] } };
+  if (!scheduledAt) {
+    const t = await tv();
+    return { error: t("invalidDateTime"), fieldErrors: { scheduledAt: [t("date")] } };
+  }
   const values = { ...parsed.data, scheduledAt };
 
   if (interviewId) {
-    if (!isUuid(interviewId)) return { error: "Interview not found." };
+    if (!isUuid(interviewId)) return { error: (await tv())("interviewNotFound") };
     await db
       .update(interview)
       .set(values)
@@ -221,13 +228,13 @@ export async function addFeedback(processId: string, _prev: FormState, fd: FormD
   const user = await requireUser();
   await ownedProcess(user.id, processId);
   const parsed = feedbackSchema.safeParse(formObject(fd));
-  if (!parsed.success) return formErrors(parsed.error);
+  if (!parsed.success) return formErrors(parsed.error, await tv());
   if (parsed.data.interviewId) {
     const [iv] = await db
       .select({ id: interview.id })
       .from(interview)
       .where(and(eq(interview.id, parsed.data.interviewId), eq(interview.userId, user.id), eq(interview.processId, processId)));
-    if (!iv) return { error: "That interview does not belong to this process." };
+    if (!iv) return { error: (await tv())("interviewNotInProcess") };
   }
   await db.insert(feedback).values({ ...parsed.data, userId: user.id, processId });
   await touch(processId);
@@ -248,7 +255,7 @@ export async function addContact(processId: string, _prev: FormState, fd: FormDa
   const user = await requireUser();
   const proc = await ownedProcess(user.id, processId);
   const parsed = contactSchema.safeParse(formObject(fd));
-  if (!parsed.success) return formErrors(parsed.error);
+  if (!parsed.success) return formErrors(parsed.error, await tv());
   const { processRole, ...data } = parsed.data;
   await db.transaction(async (tx) => {
     const [c] = await tx
