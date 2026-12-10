@@ -61,6 +61,13 @@ The app sends verification and password reset emails through the moifi.com mail 
 - **Development** (`.env.local`): fill these in to send real emails. If `SMTP_HOST`, `SMTP_USER` or `SMTP_PASSWORD` is empty, or the mail server can't be reached, the email is printed to the `npm run dev` console instead, and nothing fails.
 - **Production** (`.env.production` on the server): all of them are required. A missing value or a failed send is logged as `[mail] …` in `docker compose logs app` and the user sees an error.
 - `.env.local` and `.env.production` are ignored by git (`.gitignore`) and by the Docker build (`.dockerignore`). Keep `.env.production` readable only by the deploy user (`chmod 600`).
+- **Self-signed mail certificate:** if sending fails with `self-signed certificate`, the mail server isn't using a real certificate. The proper fix is a Let's Encrypt certificate for `mail.moifi.com` in the mail server. Until then, save the server's certificate and point `SMTP_TLS_CA_FILE` at it; only that certificate is trusted and verification stays on:
+  ```bash
+  mkdir -p certs
+  openssl s_client -starttls smtp -connect mail.moifi.com:587 -servername mail.moifi.com </dev/null | openssl x509 > certs/mail.pem
+  # .env.local: SMTP_TLS_CA_FILE=/absolute/path/to/certs/mail.pem
+  ```
+  `certs/` is ignored by git. In Docker the file must be inside the container (mount it and use the path inside the container).
 - `MAIL_CONSOLE=true` prints every email instead of sending it, in any environment (used by tests).
 
 

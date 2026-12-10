@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import { rootCertificates } from "node:tls";
 import nodemailer from "nodemailer";
 
 type Mail = { to: string; subject: string; text: string; html?: string };
@@ -10,6 +12,8 @@ type Mail = { to: string; subject: string; text: string; html?: string };
  *   is an error (the user sees it, the server log says why).
  * - Development: if any of them is missing, or the server cannot be reached, the email is printed
  *   to the console instead, so links can still be followed locally.
+ * - SMTP_TLS_CA_FILE: path to a PEM certificate to trust for the mail server, for a server with a
+ *   self-signed certificate. Only that certificate is added; verification stays on.
  * - MAIL_CONSOLE=true prints every email instead of sending it, in any environment (for tests).
  */
 const isProduction = () => process.env.NODE_ENV === "production";
@@ -26,6 +30,14 @@ function smtpSettings() {
   return { ok: true, host: host!, port, secure, user: user!, pass: pass!, from: process.env.MAIL_FROM?.trim() || user! } as const;
 }
 
+/** Extra CA/certificate for the mail server (SMTP_TLS_CA_FILE), added to the trusted ones. */
+function extraCa() {
+  const file = process.env.SMTP_TLS_CA_FILE?.trim();
+  if (!file) return undefined;
+  // Keep the public CAs too, so the setting does no harm once the server gets a real certificate.
+  return [...rootCertificates, fs.readFileSync(/*turbopackIgnore: true*/ file, "utf8")];
+}
+
 let transporter: nodemailer.Transporter | null = null;
 
 function getTransporter(cfg: { host: string; port: number; secure: boolean; user: string; pass: string }) {
@@ -35,6 +47,7 @@ function getTransporter(cfg: { host: string; port: number; secure: boolean; user
     secure: cfg.secure,
     requireTLS: !cfg.secure, // never send the password over an unencrypted connection
     auth: { user: cfg.user, pass: cfg.pass },
+    tls: { servername: cfg.host, ...(extraCa() ? { ca: extraCa() } : {}) },
   });
   return transporter;
 }
