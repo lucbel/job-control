@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { usePathname, useRouter } from "next/navigation";
 import { cx } from "@/components/ui";
 import { authClient } from "@/lib/auth-client";
 
 const items = [
-  { href: "/processes", label: "Processes", icon: "M4 6h16M4 12h16M4 18h10" },
-  { href: "/calendar", label: "Calendar", icon: "M7 3v3m10-3v3M4 9h16M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z" },
-  { href: "/companies", label: "Companies", icon: "M4 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16M14 10h5a1 1 0 0 1 1 1v10M8 8h2m-2 4h2m-2 4h2M3 21h18" },
-  { href: "/settings", label: "Settings", icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2-1.2L14.5 3h-4l-.4 2.6a7.6 7.6 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2 1.2l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z" },
+  { href: "/processes", label: "processes" as const, icon: "M4 6h16M4 12h16M4 18h10" },
+  { href: "/calendar", label: "calendar" as const, icon: "M7 3v3m10-3v3M4 9h16M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z" },
+  { href: "/companies", label: "companies" as const, icon: "M4 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16M14 10h5a1 1 0 0 1 1 1v10M8 8h2m-2 4h2m-2 4h2M3 21h18" },
+  { href: "/settings", label: "settings" as const, icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2-1.2L14.5 3h-4l-.4 2.6a7.6 7.6 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2 1.2l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z" },
 ];
 
 function Icon({ d }: { d: string }) {
@@ -21,9 +22,11 @@ function Icon({ d }: { d: string }) {
 }
 
 export function AppNav({ userName, isAdmin }: { userName: string; isAdmin: boolean }) {
+  const t = useTranslations("nav");
+  const tc = useTranslations("common");
   const pathname = usePathname();
   const router = useRouter();
-  const links = isAdmin ? [...items, { href: "/admin", label: "Admin", icon: "M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" }] : items;
+  const links = isAdmin ? [...items, { href: "/admin", label: "admin" as const, icon: "M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" }] : items;
   const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   async function signOut() {
@@ -51,14 +54,14 @@ export function AppNav({ userName, isAdmin }: { userName: string; isAdmin: boole
               )}
             >
               <Icon d={l.icon} />
-              {l.label}
+              {t(l.label)}
             </Link>
           ))}
         </nav>
         <div className="border-t border-slate-200 pt-3 text-sm">
           <p className="truncate px-3 text-slate-600">{userName}</p>
           <button onClick={signOut} className="mt-1 w-full rounded-md px-3 py-2 text-left text-slate-700 hover:bg-slate-100">
-            Log out
+            {tc("logOut")}
           </button>
         </div>
       </aside>
@@ -75,7 +78,7 @@ export function AppNav({ userName, isAdmin }: { userName: string; isAdmin: boole
             )}
           >
             <Icon d={l.icon} />
-            {l.label}
+            {t(l.label)}
           </Link>
         ))}
       </nav>

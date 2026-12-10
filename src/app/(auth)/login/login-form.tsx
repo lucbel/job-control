@@ -2,12 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
 import { Button, Field, Input } from "@/components/ui";
 import { Turnstile } from "@/components/turnstile";
 import { authClient } from "@/lib/auth-client";
+import { authErrorMessage } from "@/lib/auth-errors";
 
 export function LoginForm({ siteKey, canRegister }: { siteKey: string | null; canRegister: boolean }) {
+  const t = useTranslations("auth");
+  const tc = useTranslations("common");
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [unverified, setUnverified] = useState(false);
@@ -34,11 +38,11 @@ export function LoginForm({ siteKey, canRegister }: { siteKey: string | null; ca
     if (error) {
       if (error.status === 403 && error.code === "EMAIL_NOT_VERIFIED") {
         setUnverified(true);
-        setError("Confirm your email first. We have just sent you a new confirmation link.");
+        setError(t("emailNotVerified"));
       } else if (error.status === 429) {
-        setError("Too many attempts. Wait a minute and try again.");
+        setError(t("tooManyAttempts"));
       } else {
-        setError(error.message ?? "Could not log in.");
+        setError(authErrorMessage(error, t));
       }
       return;
     }
@@ -48,11 +52,11 @@ export function LoginForm({ siteKey, canRegister }: { siteKey: string | null; ca
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <h1 className="text-xl font-semibold">Log in</h1>
-      <Field label="Email" htmlFor="email">
+      <h1 className="text-xl font-semibold">{t("logIn")}</h1>
+      <Field label={tc("email")} htmlFor="email">
         <Input id="email" name="email" type="email" autoComplete="email" required />
       </Field>
-      <Field label="Password" htmlFor="password">
+      <Field label={tc("password")} htmlFor="password">
         <Input id="password" name="password" type="password" autoComplete="current-password" required />
       </Field>
       <Turnstile siteKey={siteKey} onToken={onToken} />
@@ -62,15 +66,15 @@ export function LoginForm({ siteKey, canRegister }: { siteKey: string | null; ca
         </p>
       )}
       <Button type="submit" className="w-full" disabled={pending || (!!siteKey && !captcha)}>
-        {pending ? "Logging in…" : "Log in"}
+        {pending ? t("loggingIn") : t("logIn")}
       </Button>
       <div className="flex justify-between text-sm">
         <Link href="/forgot-password" className="text-blue-700 hover:underline">
-          Forgot your password?
+          {t("forgotPassword")}
         </Link>
         {canRegister && (
           <Link href="/signup" className="text-blue-700 hover:underline">
-            Create an account
+            {t("createAccountLink")}
           </Link>
         )}
       </div>

@@ -5,7 +5,8 @@ import { admin } from "better-auth/plugins/admin";
 import { captcha } from "better-auth/plugins/captcha";
 import { db } from "@/db";
 import { account, session, user, verification } from "@/db/schema";
-import { linkEmail, sendMail } from "@/lib/email";
+import { DEFAULT_LOCALE, isLocale } from "@/i18n/config";
+import { linkEmail, mailTranslator, sendMail } from "@/lib/email";
 import { deleteUserFiles } from "@/lib/storage";
 
 export const registrationOpen = () => (process.env.REGISTRATION_MODE ?? "open") !== "closed";
@@ -19,6 +20,12 @@ export const emailVerificationEnabled = () => {
   return process.env.NODE_ENV === "production";
 };
 export const turnstileEnabled = () => Boolean(process.env.TURNSTILE_SECRET_KEY);
+
+/** The user's language for emails (their setting, or English). */
+const userLocale = (u: object) => {
+  const locale = (u as { locale?: unknown }).locale;
+  return isLocale(locale) ? locale : DEFAULT_LOCALE;
+};
 
 const adminEmail = () => process.env.ADMIN_EMAIL?.trim().toLowerCase() || null;
 
@@ -40,12 +47,9 @@ export const auth = betterAuth({
     requireEmailVerification: emailVerificationEnabled(),
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
-      const { text, html } = linkEmail(
-        "Someone asked to reset the password of your job-control account. Open this link to choose a new one:",
-        url,
-        "If you did not ask for this, you can ignore this email.",
-      );
-      await sendMail({ to: user.email, subject: "Reset your job-control password", text, html });
+      const t = mailTranslator(userLocale(user));
+      const { text, html } = linkEmail(t("resetIntro"), url, t("resetOutro"));
+      await sendMail({ to: user.email, subject: t("resetSubject"), text, html });
     },
   },
   emailVerification: {
@@ -54,12 +58,9 @@ export const auth = betterAuth({
     autoSignInAfterVerification: true,
     expiresIn: 60 * 60 * 24,
     sendVerificationEmail: async ({ user, url }) => {
-      const { text, html } = linkEmail(
-        "Welcome to job-control. Confirm your email address to activate your account:",
-        url,
-        "If you did not create this account, you can ignore this email.",
-      );
-      await sendMail({ to: user.email, subject: "Confirm your job-control account", text, html });
+      const t = mailTranslator(userLocale(user));
+      const { text, html } = linkEmail(t("verifyIntro"), url, t("verifyOutro"));
+      await sendMail({ to: user.email, subject: t("verifySubject"), text, html });
     },
   },
   user: {
@@ -67,6 +68,8 @@ export const auth = betterAuth({
       defaultCurrency: { type: "string", required: false, defaultValue: "EUR", input: false },
       billableDaysPerYear: { type: "number", required: false, defaultValue: 220, input: false },
       termsAcceptedAt: { type: "date", required: false, input: false },
+      // Sent by the sign-up form (the language the page was shown in); changed later in Settings.
+      locale: { type: "string", required: false, input: true },
     },
     deleteUser: {
       enabled: true,
@@ -110,6 +113,7 @@ export const auth = betterAuth({
               ...newUser,
               role: isAdmin ? "admin" : "user",
               termsAcceptedAt: new Date(),
+              locale: isLocale(newUser.locale) ? newUser.locale : null,
               // Without verification the account is trusted as is (and is not removed as "unverified").
               ...(emailVerificationEnabled() ? {} : { emailVerified: true }),
             },

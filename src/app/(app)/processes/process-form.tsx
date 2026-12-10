@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useMessages, useTranslations } from "next-intl";
 import { Field, Input, Select, Textarea } from "@/components/ui";
 import { ActionForm, FormMessage, SubmitButton } from "@/components/form";
-import { contractTimeTypeLabels, contractTypeLabels, statusLabels, wfhPolicyLabels } from "@/lib/labels";
 import { NEW_COMPANY, type FormState } from "@/lib/validation";
 
 export type ProcessFormValues = {
@@ -30,7 +30,6 @@ export type ProcessFormValues = {
   notes: string;
 };
 
-const scale = { "1": "1 (low)", "2": "2", "3": "3", "4": "4", "5": "5 (high)" };
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -54,14 +53,15 @@ function CompanyPicker({
   initialId: string;
   errors?: Record<string, string[] | undefined>;
 }) {
+  const t = useTranslations("processForm");
   const [choice, setChoice] = useState(initialId || (companies.length ? "" : NEW_COMPANY));
   const isNew = choice === NEW_COMPANY;
   const options: Record<string, string> = Object.fromEntries(companies.map((c) => [c.id, c.name]));
-  options[NEW_COMPANY] = "+ Add a new company…";
+  options[NEW_COMPANY] = t("addNewCompanyOption");
   return (
     <div className="space-y-3 sm:col-span-2">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Company" htmlFor="companyId" error={errors?.companyId}>
+        <Field label={t("company")} htmlFor="companyId" error={errors?.companyId}>
           <div className="flex gap-2">
             <Select
               id="companyId"
@@ -69,7 +69,7 @@ function CompanyPicker({
               required
               value={choice}
               onChange={(e) => setChoice(e.target.value)}
-              placeholder="Choose a company…"
+              placeholder={t("chooseCompany")}
               options={options}
               className="min-w-0 flex-1"
             />
@@ -79,7 +79,7 @@ function CompanyPicker({
                 onClick={() => setChoice(NEW_COMPANY)}
                 className="shrink-0 rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
               >
-                + New
+                {t("newCompanyButton")}
               </button>
             )}
           </div>
@@ -87,13 +87,13 @@ function CompanyPicker({
       </div>
       {isNew && (
         <div className="grid gap-4 rounded-md border border-blue-200 bg-blue-50/50 p-3 sm:grid-cols-3">
-          <Field label="New company name" htmlFor="newCompanyName" error={errors?.newCompanyName}>
+          <Field label={t("newCompanyName")} htmlFor="newCompanyName" error={errors?.newCompanyName}>
             <Input id="newCompanyName" name="newCompanyName" required maxLength={200} autoFocus={companies.length > 0} />
           </Field>
-          <Field label="Website" htmlFor="newCompanyWebsite" error={errors?.newCompanyWebsite}>
+          <Field label={t("website")} htmlFor="newCompanyWebsite" error={errors?.newCompanyWebsite}>
             <Input id="newCompanyWebsite" name="newCompanyWebsite" type="url" placeholder="https://" />
           </Field>
-          <Field label="Industry" htmlFor="newCompanyIndustry" error={errors?.newCompanyIndustry}>
+          <Field label={t("industry")} htmlFor="newCompanyIndustry" error={errors?.newCompanyIndustry}>
             <Input id="newCompanyIndustry" name="newCompanyIndustry" maxLength={100} />
           </Field>
           {companies.length > 0 && (
@@ -102,7 +102,7 @@ function CompanyPicker({
               onClick={() => setChoice(initialId)}
               className="justify-self-start text-sm text-blue-700 hover:underline sm:col-span-3"
             >
-              Choose an existing company instead
+              {t("chooseExisting")}
             </button>
           )}
         </div>
@@ -122,6 +122,16 @@ export function ProcessForm({
   companies: { id: string; name: string }[];
   isNew: boolean;
 }) {
+  const t = useTranslations("processForm");
+  const tc = useTranslations("common");
+  const { enums } = useMessages();
+  const scale = {
+    "1": tc("scaleLow", { value: 1 }),
+    "2": "2",
+    "3": "3",
+    "4": "4",
+    "5": tc("scaleHigh", { value: 5 }),
+  };
   const [contractType, setContractType] = useState(initial.contractType);
   const [wfhPolicy, setWfhPolicy] = useState(initial.wfhPolicy);
   return (
@@ -130,74 +140,74 @@ export function ProcessForm({
         const err = (k: keyof ProcessFormValues) => state.fieldErrors?.[k];
         return (
           <>
-      <Section title="Offer">
-        <Field label="Job title" htmlFor="title" error={err("title")}>
+      <Section title={t("offer")}>
+        <Field label={t("jobTitle")} htmlFor="title" error={err("title")}>
           <Input id="title" name="title" required maxLength={200} defaultValue={initial.title} />
         </Field>
         <CompanyPicker companies={companies} initialId={initial.companyId} errors={state.fieldErrors} />
-        <Field label="Link to the offer" htmlFor="offerUrl" error={err("offerUrl")}>
+        <Field label={t("offerUrl")} htmlFor="offerUrl" error={err("offerUrl")}>
           <Input id="offerUrl" name="offerUrl" type="url" placeholder="https://" defaultValue={initial.offerUrl} />
         </Field>
-        <Field label="Source" htmlFor="source" error={err("source")} hint="LinkedIn, InfoJobs, referral, recruiter…">
+        <Field label={t("source")} htmlFor="source" error={err("source")} hint={t("sourceHint")}>
           <Input id="source" name="source" list="source-list" maxLength={100} defaultValue={initial.source} />
           <datalist id="source-list">
-            {["LinkedIn", "InfoJobs", "Indeed", "Company website", "Referral", "Recruiter"].map((s) => (
+            {["LinkedIn", "InfoJobs", "Indeed", t("sources.companyWebsite"), t("sources.referral"), t("sources.recruiter")].map((s) => (
               <option key={s} value={s} />
             ))}
           </datalist>
         </Field>
         {isNew && (
-          <Field label="Current status" htmlFor="status" error={err("status")}>
-            <Select id="status" name="status" defaultValue={initial.status} options={statusLabels} />
+          <Field label={t("currentStatus")} htmlFor="status" error={err("status")}>
+            <Select id="status" name="status" defaultValue={initial.status} options={enums.status} />
           </Field>
         )}
-        <Field label="Applied on" htmlFor="appliedAt" error={err("appliedAt")}>
+        <Field label={t("appliedOn")} htmlFor="appliedAt" error={err("appliedAt")}>
           <Input id="appliedAt" name="appliedAt" type="date" defaultValue={initial.appliedAt} />
         </Field>
-        <Field label="Deadline" htmlFor="deadline" error={err("deadline")}>
+        <Field label={t("deadline")} htmlFor="deadline" error={err("deadline")}>
           <Input id="deadline" name="deadline" type="date" defaultValue={initial.deadline} />
         </Field>
       </Section>
 
-      <Section title="Conditions">
-        <Field label="Contract type" htmlFor="contractType" error={err("contractType")}>
+      <Section title={t("conditions")}>
+        <Field label={t("contractType")} htmlFor="contractType" error={err("contractType")}>
           <Select
             id="contractType"
             name="contractType"
             value={contractType}
             onChange={(e) => setContractType(e.target.value)}
-            options={contractTypeLabels}
+            options={enums.contractType}
           />
         </Field>
-        <Field label="Contract time" htmlFor="contractTimeType" error={err("contractTimeType")}>
-          <Select id="contractTimeType" name="contractTimeType" defaultValue={initial.contractTimeType} options={contractTimeTypeLabels} />
+        <Field label={t("contractTime")} htmlFor="contractTimeType" error={err("contractTimeType")}>
+          <Select id="contractTimeType" name="contractTimeType" defaultValue={initial.contractTimeType} options={enums.contractTimeType} />
         </Field>
-        <Field label="Work from home policy" htmlFor="wfhPolicy" error={err("wfhPolicy")}>
-          <Select id="wfhPolicy" name="wfhPolicy" value={wfhPolicy} onChange={(e) => setWfhPolicy(e.target.value)} options={wfhPolicyLabels} />
+        <Field label={t("wfhPolicy")} htmlFor="wfhPolicy" error={err("wfhPolicy")}>
+          <Select id="wfhPolicy" name="wfhPolicy" value={wfhPolicy} onChange={(e) => setWfhPolicy(e.target.value)} options={enums.wfhPolicy} />
         </Field>
         {wfhPolicy === "hybrid" && (
-          <Field label="On-site days per week" htmlFor="onSiteDaysPerWeek" error={err("onSiteDaysPerWeek")}>
+          <Field label={t("onSiteDays")} htmlFor="onSiteDaysPerWeek" error={err("onSiteDaysPerWeek")}>
             <Input id="onSiteDaysPerWeek" name="onSiteDaysPerWeek" type="number" min={0} max={7} defaultValue={initial.onSiteDaysPerWeek} />
           </Field>
         )}
-        <Field label="Location" htmlFor="location" error={err("location")}>
+        <Field label={t("location")} htmlFor="location" error={err("location")}>
           <Input id="location" name="location" maxLength={200} defaultValue={initial.location} />
         </Field>
-        <Field label="Contract start" htmlFor="contractStartDate" error={err("contractStartDate")} hint="Optional, for fixed-term contracts.">
+        <Field label={t("contractStart")} htmlFor="contractStartDate" error={err("contractStartDate")} hint={t("contractStartHint")}>
           <Input id="contractStartDate" name="contractStartDate" type="date" defaultValue={initial.contractStartDate} />
         </Field>
-        <Field label="Contract end" htmlFor="contractEndDate" error={err("contractEndDate")}>
+        <Field label={t("contractEnd")} htmlFor="contractEndDate" error={err("contractEndDate")}>
           <Input id="contractEndDate" name="contractEndDate" type="date" defaultValue={initial.contractEndDate} />
         </Field>
       </Section>
 
-      <Section title="Compensation">
+      <Section title={t("compensation")}>
         {contractType === "freelance" ? (
-          <Field label="Daily rate" htmlFor="dailyRate" error={err("dailyRate")}>
+          <Field label={t("dailyRate")} htmlFor="dailyRate" error={err("dailyRate")}>
             <Input id="dailyRate" name="dailyRate" type="number" min={0} step="0.01" inputMode="decimal" defaultValue={initial.dailyRate} />
           </Field>
         ) : (
-          <Field label="Annual gross salary" htmlFor="annualGrossSalary" error={err("annualGrossSalary")}>
+          <Field label={t("annualSalary")} htmlFor="annualGrossSalary" error={err("annualGrossSalary")}>
             <Input
               id="annualGrossSalary"
               name="annualGrossSalary"
@@ -209,7 +219,7 @@ export function ProcessForm({
             />
           </Field>
         )}
-        <Field label="Currency" htmlFor="currency" error={err("currency")}>
+        <Field label={t("currency")} htmlFor="currency" error={err("currency")}>
           <Input id="currency" name="currency" required maxLength={3} list="currency-list" defaultValue={initial.currency} className="uppercase" />
           <datalist id="currency-list">
             {["EUR", "USD", "GBP", "CHF"].map((c) => (
@@ -219,24 +229,24 @@ export function ProcessForm({
         </Field>
       </Section>
 
-      <Section title="Notes">
-        <Field label="Priority" htmlFor="priority" error={err("priority")}>
+      <Section title={t("notesSection")}>
+        <Field label={t("priority")} htmlFor="priority" error={err("priority")}>
           <Select id="priority" name="priority" defaultValue={initial.priority} options={scale} placeholder="—" />
         </Field>
-        <Field label="Interest" htmlFor="interest" error={err("interest")}>
+        <Field label={t("interest")} htmlFor="interest" error={err("interest")}>
           <Select id="interest" name="interest" defaultValue={initial.interest} options={scale} placeholder="—" />
         </Field>
-        <Field label="Job description" htmlFor="description" error={err("description")} className="sm:col-span-2" hint="Paste the offer text; offers often disappear from job sites.">
+        <Field label={t("description")} htmlFor="description" error={err("description")} className="sm:col-span-2" hint={t("descriptionHint")}>
           <Textarea id="description" name="description" rows={6} defaultValue={initial.description} />
         </Field>
-        <Field label="Notes" htmlFor="notes" error={err("notes")} className="sm:col-span-2">
+        <Field label={t("notes")} htmlFor="notes" error={err("notes")} className="sm:col-span-2">
           <Textarea id="notes" name="notes" rows={4} defaultValue={initial.notes} />
         </Field>
       </Section>
 
       <FormMessage />
       <div className="flex gap-2">
-        <SubmitButton>{isNew ? "Create process" : "Save changes"}</SubmitButton>
+        <SubmitButton>{isNew ? t("create") : t("saveChanges")}</SubmitButton>
       </div>
           </>
         );

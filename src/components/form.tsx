@@ -2,6 +2,7 @@
 
 import { createContext, useActionState, useContext, useEffect, useRef, useTransition, type ComponentProps, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
+import { useTranslations } from "next-intl";
 import { Button, buttonVariants } from "@/components/ui";
 import type { FormState } from "@/lib/validation";
 
@@ -71,9 +72,10 @@ export function SubmitButton({
   ...props
 }: ComponentProps<"button"> & { pendingText?: string; variant?: keyof typeof buttonVariants }) {
   const pending = usePending();
+  const t = useTranslations("common");
   return (
     <Button type="submit" variant={variant} disabled={pending || props.disabled} {...props}>
-      {pending ? (pendingText ?? "Saving…") : children}
+      {pending ? (pendingText ?? t("saving")) : children}
     </Button>
   );
 }

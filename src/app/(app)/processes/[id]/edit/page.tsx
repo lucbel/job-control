@@ -1,27 +1,30 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/ui";
 import { getProcess, listCompanies } from "@/lib/data";
 import { requireUser } from "@/lib/session";
 import { updateProcess } from "../../actions";
 import { ProcessForm } from "../../process-form";
 
-export const metadata: Metadata = { title: "Edit process" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("processForm"))("editTitle") };
+}
 
 const s = (v: string | number | null) => (v === null ? "" : String(v));
 
 export default async function EditProcessPage({ params }: PageProps<"/processes/[id]/edit">) {
   const user = await requireUser();
   const { id } = await params;
-  const [row, companies] = await Promise.all([getProcess(user.id, id), listCompanies(user.id)]);
+  const [row, companies, t] = await Promise.all([getProcess(user.id, id), listCompanies(user.id), getTranslations("processForm")]);
   if (!row) notFound();
   const p = row.process;
   return (
     <>
-      <PageHeader title="Edit process">
+      <PageHeader title={t("editTitle")}>
         <Link href={`/processes/${p.id}`} className="text-blue-700 hover:underline">
-          ← Back to {p.title}
+          {t("backTo", { title: p.title })}
         </Link>
       </PageHeader>
       <ProcessForm

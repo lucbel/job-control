@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LOCALES } from "@/i18n/config";
 import {
   ATTACHMENT_KINDS,
   CONTRACT_TIME_TYPES,
@@ -33,13 +34,13 @@ export const currencySchema = z
   .string()
   .trim()
   .toUpperCase()
-  .regex(/^[A-Z]{3}$/, "Use a 3-letter currency code, for example EUR");
+  .regex(/^[A-Z]{3}$/, "@currency");
 
 export const processSchema = z
   .object({
-    title: z.string().trim().min(1, "Job title is required").max(200),
+    title: z.string().trim().min(1, "@titleRequired").max(200),
     // An existing company id, or NEW_COMPANY with the new company's fields.
-    companyId: z.string().trim().min(1, "Choose a company or add a new one"),
+    companyId: z.string().trim().min(1, "@chooseCompany"),
     newCompanyName: optText(200),
     newCompanyWebsite: optUrl,
     newCompanyIndustry: optText(100),
@@ -71,15 +72,15 @@ export const processSchema = z
     onSiteDaysPerWeek: p.wfhPolicy === "hybrid" ? p.onSiteDaysPerWeek : null,
   }))
   .refine((p) => !p.contractStartDate || !p.contractEndDate || p.contractEndDate >= p.contractStartDate, {
-    message: "The end date must be after the start date",
+    message: "@endBeforeStart",
     path: ["contractEndDate"],
   })
   .refine((p) => p.companyId !== NEW_COMPANY || !!p.newCompanyName, {
-    message: "Enter the name of the new company",
+    message: "@newCompanyName",
     path: ["newCompanyName"],
   })
   .refine((p) => p.companyId === NEW_COMPANY || z.uuid().safeParse(p.companyId).success, {
-    message: "Choose a company or add a new one",
+    message: "@chooseCompany",
     path: ["companyId"],
   });
 
@@ -90,7 +91,7 @@ export const statusChangeSchema = z.object({
 });
 
 export const interviewSchema = z.object({
-  scheduledAt: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Pick a date and time"),
+  scheduledAt: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "@dateTime"),
   durationMinutes: optInt(5, 600),
   type: z.enum(INTERVIEW_TYPES),
   round: optInt(1, 20),
@@ -104,7 +105,7 @@ export const interviewSchema = z.object({
 export const feedbackSchema = z.object({
   receivedAt: z.iso.date(),
   source: z.enum(FEEDBACK_SOURCES),
-  body: z.string().trim().min(1, "Write the feedback").max(20000),
+  body: z.string().trim().min(1, "@feedbackRequired").max(20000),
   rating: optInt(1, 5),
   interviewId: z
     .preprocess(emptyToNull, z.uuid().nullable().optional())
@@ -112,7 +113,7 @@ export const feedbackSchema = z.object({
 });
 
 export const contactSchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(200),
+  name: z.string().trim().min(1, "@nameRequired").max(200),
   role: optText(200),
   email: z.preprocess(emptyToNull, z.email().max(320).nullable().optional()).transform((v) => v ?? null),
   phone: optText(50),
@@ -125,16 +126,48 @@ export const attachmentKindSchema = z.enum(ATTACHMENT_KINDS);
 
 export const settingsSchema = z.object({
   name: z.string().trim().min(1).max(200),
+  locale: z.enum(LOCALES),
   defaultCurrency: currencySchema,
   billableDaysPerYear: z.coerce.number().int().min(1).max(366),
 });
 
 export type FormState = { error?: string; fieldErrors?: Record<string, string[] | undefined>; ok?: boolean };
 
-export function formErrors(error: z.ZodError): FormState {
-  const flat = z.flattenError(error);
+/**
+ * Translator for the "validation" messages (next-intl's getTranslations("validation")).
+ * Custom messages in the schemas are keys written as "@key"; zod's own issues are mapped by their code.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- next-intl's translator only accepts its own literal keys
+export type ValidationTranslator = (key: any, values?: any) => string;
+
+export function issueMessage(issue: z.core.$ZodIssue, t: ValidationTranslator): string {
+  if (issue.message.startsWith("@")) return t(issue.message.slice(1));
+  const origin = "origin" in issue ? String(issue.origin) : "";
+  switch (issue.code) {
+    case "too_small":
+      if (origin === "string" && Number(issue.minimum) <= 1) return t("required");
+      return origin === "string" ? t("tooShort", { min: Number(issue.minimum) }) : t("min", { min: Number(issue.minimum) });
+    case "too_big":
+      return origin === "string" ? t("tooLong", { max: Number(issue.maximum) }) : t("max", { max: Number(issue.maximum) });
+    case "invalid_format":
+      if (issue.format === "url") return t("url");
+      if (issue.format === "email") return t("email");
+      if (issue.format === "date" || issue.format === "datetime") return t("date");
+      return t("invalid");
+    case "invalid_type":
+      if (issue.input === undefined || issue.input === null) return t("required");
+      return issue.expected === "number" ? t("number") : t("invalid");
+    case "invalid_value":
+      return t("option");
+    default:
+      return t("invalid");
+  }
+}
+
+export function formErrors(error: z.ZodError, t: ValidationTranslator): FormState {
+  const flat = z.flattenError(error, (issue) => issueMessage(issue, t));
   return {
-    error: flat.formErrors[0] ?? "Please fix the highlighted fields.",
+    error: flat.formErrors[0] ?? t("fixFields"),
     fieldErrors: flat.fieldErrors as Record<string, string[] | undefined>,
   };
 }

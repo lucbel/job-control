@@ -45,7 +45,7 @@ test.describe("inside a process", () => {
     await expect(page.getByText("Good technical depth.")).toBeVisible();
     await expect(page.locator("#body")).toHaveValue("");
     await page.goto(`${url}?tab=history`);
-    await expect(page.locator("main")).toContainText("Feedback from company");
+    await expect(page.locator("main")).toContainText("Feedback: Company");
   });
 
   test("contact is added to the process", async ({ page }) => {

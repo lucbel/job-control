@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { CONTRACT_TIME_TYPES, CONTRACT_TYPES, PROCESS_STATUSES, WFH_POLICIES } from "@/db/schema";
 import { EmptyState, LinkButton, PageHeader, Select, StatusBadge, Tag, Input, Button, cx } from "@/components/ui";
 import { listProcesses, type ProcessFilters } from "@/lib/data";
 import { compensationSummary, formatDateTime } from "@/lib/format";
-import { contractTimeTypeLabels, contractTypeLabels, statusLabels, wfhPolicyLabels } from "@/lib/labels";
 import { requireUser } from "@/lib/session";
 import { getTimeZone } from "@/lib/tz";
 
-export const metadata: Metadata = { title: "Processes" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("processes"))("title") };
+}
 
 const pick = <T extends readonly string[]>(v: unknown, allowed: T): T[number] | undefined =>
   typeof v === "string" && (allowed as readonly string[]).includes(v) ? (v as T[number]) : undefined;
@@ -24,7 +26,16 @@ export default async function ProcessesPage({ searchParams }: PageProps<"/proces
     wfhPolicy: pick(sp.wfhPolicy, WFH_POLICIES),
     view: pick(sp.view, ["active", "closed", "all"] as const) ?? "active",
   };
-  const [rows, tz] = await Promise.all([listProcesses(user.id, filters), getTimeZone()]);
+  const [rows, tz, t, tf, tc, locale, { enums }] = await Promise.all([
+    listProcesses(user.id, filters),
+    getTimeZone(),
+    getTranslations("processes"),
+    getTranslations("format"),
+    getTranslations("common"),
+    getLocale(),
+    getMessages(),
+  ]);
+  const pay = (p: Parameters<typeof compensationSummary>[0]) => compensationSummary(p, locale, tf);
 
   const viewHref = (view: string) => {
     const p = new URLSearchParams();
@@ -36,9 +47,8 @@ export default async function ProcessesPage({ searchParams }: PageProps<"/proces
 
   return (
     <>
-      <PageHeader title="Processes" actions={<LinkButton href="/processes/new">New process</LinkButton>}>
-        {rows.length} {filters.view === "active" ? "active" : filters.view === "closed" ? "closed or archived" : ""} process
-        {rows.length === 1 ? "" : "es"}
+      <PageHeader title={t("title")} actions={<LinkButton href="/processes/new">{t("newProcess")}</LinkButton>}>
+        {t(`count.${filters.view ?? "active"}`, { count: rows.length })}
       </PageHeader>
 
       <div className="mb-4 flex gap-1 rounded-lg bg-slate-100 p-1 text-sm sm:w-fit">
@@ -51,7 +61,7 @@ export default async function ProcessesPage({ searchParams }: PageProps<"/proces
               filters.view === v ? "bg-white shadow-sm" : "text-slate-600 hover:text-slate-900",
             )}
           >
-            {v === "active" ? "Active" : v === "closed" ? "Closed" : "All"}
+            {t(`view.${v}`)}
           </Link>
         ))}
       </div>
@@ -61,18 +71,18 @@ export default async function ProcessesPage({ searchParams }: PageProps<"/proces
         <Input
           name="q"
           defaultValue={filters.q}
-          placeholder="Search title, company, location…"
-          aria-label="Search"
+          placeholder={t("searchPlaceholder")}
+          aria-label={t("search")}
           className="col-span-2 sm:col-span-3 lg:col-span-2"
         />
-        <Select name="status" aria-label="Status" defaultValue={filters.status ?? ""} options={statusLabels} placeholder="Any status" />
-        <Select name="wfhPolicy" aria-label="Work from home policy" defaultValue={filters.wfhPolicy ?? ""} options={wfhPolicyLabels} placeholder="Any WFH policy" />
-        <Select name="contractType" aria-label="Contract type" defaultValue={filters.contractType ?? ""} options={contractTypeLabels} placeholder="Any contract" />
-        <Select name="contractTimeType" aria-label="Contract time" defaultValue={filters.contractTimeType ?? ""} options={contractTimeTypeLabels} placeholder="Full or part time" />
+        <Select name="status" aria-label={t("status")} defaultValue={filters.status ?? ""} options={enums.status} placeholder={t("anyStatus")} />
+        <Select name="wfhPolicy" aria-label={t("wfhPolicy")} defaultValue={filters.wfhPolicy ?? ""} options={enums.wfhPolicy} placeholder={t("anyWfh")} />
+        <Select name="contractType" aria-label={t("contractType")} defaultValue={filters.contractType ?? ""} options={enums.contractType} placeholder={t("anyContract")} />
+        <Select name="contractTimeType" aria-label={t("contractTime")} defaultValue={filters.contractTimeType ?? ""} options={enums.contractTimeType} placeholder={t("anyContractTime")} />
         <div className="col-span-2 flex gap-2 sm:col-span-3 lg:col-span-6">
-          <Button type="submit" variant="secondary">Filter</Button>
+          <Button type="submit" variant="secondary">{t("filter")}</Button>
           <LinkButton href={filters.view === "active" ? "/processes" : `/processes?view=${filters.view}`} variant="ghost">
-            Clear
+            {t("clear")}
           </LinkButton>
         </div>
       </form>
@@ -80,11 +90,15 @@ export default async function ProcessesPage({ searchParams }: PageProps<"/proces
       {rows.length === 0 ? (
         <EmptyState>
           {filters.view === "active" && !filters.q && !filters.status ? (
-            <>
-              No active processes yet. <Link href="/processes/new" className="text-blue-700 hover:underline">Add your first one</Link>.
-            </>
+            t.rich("emptyFirst", {
+              link: (chunks) => (
+                <Link href="/processes/new" className="text-blue-700 hover:underline">
+                  {chunks}
+                </Link>
+              ),
+            })
           ) : (
-            "No processes match these filters."
+            t("emptyFiltered")
           )}
         </EmptyState>
       ) : (
@@ -102,12 +116,12 @@ export default async function ProcessesPage({ searchParams }: PageProps<"/proces
                     <StatusBadge status={p.status} />
                   </div>
                   <div className="mt-3 flex flex-wrap gap-1.5">
-                    <Tag>{wfhPolicyLabels[p.wfhPolicy]}</Tag>
-                    <Tag>{contractTypeLabels[p.contractType]}</Tag>
-                    {compensationSummary(p) && <Tag>{compensationSummary(p)}</Tag>}
+                    <Tag>{enums.wfhPolicy[p.wfhPolicy]}</Tag>
+                    <Tag>{enums.contractType[p.contractType]}</Tag>
+                    {pay(p) && <Tag>{pay(p)}</Tag>}
                   </div>
                   {nextInterviewAt && (
-                    <p className="mt-2 text-xs text-violet-700">Next interview: {formatDateTime(nextInterviewAt, tz)}</p>
+                    <p className="mt-2 text-xs text-violet-700">{t("nextInterview", { date: formatDateTime(nextInterviewAt, tz, locale) })}</p>
                   )}
                 </Link>
               </li>
@@ -119,11 +133,11 @@ export default async function ProcessesPage({ searchParams }: PageProps<"/proces
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
-                  <th className="px-4 py-3 font-medium">Company / position</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 font-medium">Conditions</th>
-                  <th className="px-4 py-3 font-medium">Pay</th>
-                  <th className="px-4 py-3 font-medium">Next interview</th>
+                  <th className="px-4 py-3 font-medium">{t("columns.position")}</th>
+                  <th className="px-4 py-3 font-medium">{t("columns.status")}</th>
+                  <th className="px-4 py-3 font-medium">{t("columns.conditions")}</th>
+                  <th className="px-4 py-3 font-medium">{t("columns.pay")}</th>
+                  <th className="px-4 py-3 font-medium">{t("columns.nextInterview")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -137,14 +151,14 @@ export default async function ProcessesPage({ searchParams }: PageProps<"/proces
                     </td>
                     <td className="px-4 py-3">
                       <StatusBadge status={p.status} />
-                      {p.archived && <span className="ml-1 text-xs text-slate-500">Archived</span>}
+                      {p.archived && <span className="ml-1 text-xs text-slate-500">{tc("archived")}</span>}
                     </td>
                     <td className="px-4 py-3 text-slate-700">
-                      {wfhPolicyLabels[p.wfhPolicy]} · {contractTypeLabels[p.contractType]} ·{" "}
-                      {contractTimeTypeLabels[p.contractTimeType]}
+                      {enums.wfhPolicy[p.wfhPolicy]} · {enums.contractType[p.contractType]} ·{" "}
+                      {enums.contractTimeType[p.contractTimeType]}
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-slate-700">{compensationSummary(p) ?? "—"}</td>
-                    <td className="px-4 py-3 text-slate-700">{nextInterviewAt ? formatDateTime(nextInterviewAt, tz) : "—"}</td>
+                    <td className="px-4 py-3 whitespace-nowrap text-slate-700">{pay(p) ?? "—"}</td>
+                    <td className="px-4 py-3 text-slate-700">{nextInterviewAt ? formatDateTime(nextInterviewAt, tz, locale) : "—"}</td>
                   </tr>
                 ))}
               </tbody>

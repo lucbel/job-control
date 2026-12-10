@@ -1,18 +1,21 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { listCompanies } from "@/lib/data";
 import { requireUser } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Companies" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("companies"))("title") };
+}
 
 export default async function CompaniesPage() {
   const user = await requireUser();
-  const rows = await listCompanies(user.id);
+  const [rows, t] = await Promise.all([listCompanies(user.id), getTranslations("companies")]);
   return (
     <>
-      <PageHeader title="Companies">Companies are created automatically when you add a process.</PageHeader>
+      <PageHeader title={t("title")}>{t("intro")}</PageHeader>
       {rows.length === 0 ? (
-        <EmptyState>No companies yet.</EmptyState>
+        <EmptyState>{t("empty")}</EmptyState>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {rows.map(({ company: c, processCount, contactCount }) => (
@@ -20,7 +23,7 @@ export default async function CompaniesPage() {
               <Card className="h-full">
                 <p className="font-medium text-slate-900">{c.name}</p>
                 <p className="text-sm text-slate-600">
-                  {processCount} process{processCount === 1 ? "" : "es"} · {contactCount} contact{contactCount === 1 ? "" : "s"}
+                  {t("counts", { processes: processCount, contacts: contactCount })}
                 </p>
                 {c.website && (
                   <a href={c.website} target="_blank" rel="noopener noreferrer nofollow" className="text-sm text-blue-700 hover:underline">
