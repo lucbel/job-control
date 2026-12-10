@@ -1,6 +1,6 @@
 # job-control
 
-A responsive web app (works on mobile and desktop, installable as a PWA) to track job offers and the whole hiring process through to getting hired. Multi-user with open registration. Hosted at https://job-control.moifi.com.
+A responsive web app (works on mobile and desktop, installable as a PWA) to track job offers and the whole hiring process through to getting hired. Multi-user with open registration. Hosted at https://jobcontrol.moifi.com.
 
 The plan is in [docs/plan.md](docs/plan.md). The application UI and all documentation are in English.
 
@@ -111,7 +111,7 @@ Full step-by-step runbook (SSH, deploy key, checks, troubleshooting, updates): [
 
 Only the app runs in Docker (`docker-compose.yml`). It uses the PostgreSQL already installed on the server (`127.0.0.1:5432`) with its own user and database, and listens on `127.0.0.1:3000`, so Nginx on the host is the only way in. The container uses host networking so it can reach PostgreSQL on `127.0.0.1` without exposing the database to Docker networks.
 
-1. **DNS (GoDaddy):** add an `A` record `job-control` pointing to the server's IP.
+1. **DNS (GoDaddy):** add an `A` record `jobcontrol` pointing to the server's IP.
 2. **Database** (on the server's PostgreSQL, version 13 or later; check with `psql --version`):
    ```bash
    DB_PASSWORD=$(openssl rand -hex 24)   # hex: safe inside a URL
@@ -137,14 +137,14 @@ Only the app runs in Docker (`docker-compose.yml`). It uses the PostgreSQL alrea
 5. **Nginx and HTTPS:**
    ```bash
    sudo cp deploy/nginx/job-control-proxy.conf /etc/nginx/snippets/
-   sudo cp deploy/nginx/job-control.moifi.com.conf /etc/nginx/sites-available/
-   sudo ln -s /etc/nginx/sites-available/job-control.moifi.com.conf /etc/nginx/sites-enabled/
+   sudo cp deploy/nginx/jobcontrol.moifi.com.conf /etc/nginx/sites-available/
+   sudo ln -s /etc/nginx/sites-available/jobcontrol.moifi.com.conf /etc/nginx/sites-enabled/
    # rate limit zones (must be in the http {} block; files in conf.d are)
    printf 'limit_req_zone $binary_remote_addr zone=jc_auth:10m rate=10r/m;\nlimit_req_zone $binary_remote_addr zone=jc_general:10m rate=20r/s;\n' | sudo tee /etc/nginx/conf.d/job-control-ratelimit.conf
    sudo nginx -t && sudo systemctl reload nginx
-   sudo certbot --nginx -d job-control.moifi.com
+   sudo certbot --nginx -d jobcontrol.moifi.com
    ```
-   Then compare with `deploy/nginx/job-control.moifi.com.https-example.conf` (HSTS, request rate limits, upload size) and copy what Certbot did not add.
+   Then compare with `deploy/nginx/jobcontrol.moifi.com.https-example.conf` (HSTS, request rate limits, upload size) and copy what Certbot did not add.
 6. **Email deliverability:** make sure `moifi.com` has SPF, DKIM and DMARC records for the mail server, or verification emails will land in spam.
 7. **Backups:** install `deploy/backup.sh` in the deploy user's crontab (instructions at the top of the file) and copy the backup folder off the server. It dumps the `jobcontrol` database with the server's `pg_dump` and archives the uploads volume.
 8. **Before opening registration:** replace the placeholder text in `src/app/privacy/page.tsx` and `src/app/terms/page.tsx`.

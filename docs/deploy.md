@@ -6,14 +6,14 @@ What you end up with:
 
 - The app in one Docker container (`docker-compose.yml`), listening only on `127.0.0.1:3000`.
 - The server's existing PostgreSQL (`127.0.0.1:5432`) with its own `jobcontrol` user and database.
-- The host's Nginx in front, with a Let's Encrypt certificate for `job-control.moifi.com`.
+- The host's Nginx in front, with a Let's Encrypt certificate for `jobcontrol.moifi.com`.
 - A daily backup of the database and the uploaded documents.
 
 Server facts this guide assumes: Ubuntu, Docker 29 with Compose v5, Nginx 1.24, PostgreSQL on `127.0.0.1:5432`, port 3000 free. Adjust if any of that changed.
 
 ## 0. Before you start (once)
 
-1. **DNS (GoDaddy):** add an `A` record `job-control` → the server's public IP. Check from your PC: `nslookup job-control.moifi.com`. Certbot (step 6) fails until this resolves.
+1. **DNS (GoDaddy):** add an `A` record `jobcontrol` → the server's public IP. Check from your PC: `nslookup jobcontrol.moifi.com`. Certbot (step 6) fails until this resolves.
 2. **Connect:** `ssh <your-user>@<server>`. Use a user that can run `sudo` and `docker` (`groups` should list `docker`; if not: `sudo usermod -aG docker $USER`, then log out and in).
 3. **Check the tools:**
    ```bash
@@ -77,7 +77,7 @@ nano .env.production
 
 | Setting | Value |
 |---|---|
-| `BETTER_AUTH_URL` | `https://job-control.moifi.com` |
+| `BETTER_AUTH_URL` | `https://jobcontrol.moifi.com` |
 | `BETTER_AUTH_SECRET` | the `openssl rand -base64 32` output |
 | `DATABASE_URL` | the line printed in step 1 |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` | `mail.moifi.com` / `587` / `false` |
@@ -119,12 +119,12 @@ curl -I http://127.0.0.1:3000/login   # expect HTTP/1.1 200
 ```bash
 cd /opt/job-control
 sudo cp deploy/nginx/job-control-proxy.conf /etc/nginx/snippets/
-sudo cp deploy/nginx/job-control.moifi.com.conf /etc/nginx/sites-available/
-sudo ln -s /etc/nginx/sites-available/job-control.moifi.com.conf /etc/nginx/sites-enabled/
+sudo cp deploy/nginx/jobcontrol.moifi.com.conf /etc/nginx/sites-available/
+sudo ln -s /etc/nginx/sites-available/jobcontrol.moifi.com.conf /etc/nginx/sites-enabled/
 printf 'limit_req_zone $binary_remote_addr zone=jc_auth:10m rate=10r/m;\nlimit_req_zone $binary_remote_addr zone=jc_general:10m rate=20r/s;\n' \
   | sudo tee /etc/nginx/conf.d/job-control-ratelimit.conf
 sudo nginx -t && sudo systemctl reload nginx
-curl -I http://job-control.moifi.com/login   # expect 200
+curl -I http://jobcontrol.moifi.com/login   # expect 200
 ```
 
 `nginx -t` checks the whole configuration, so it also protects the other sites on the server: if it fails, nothing is reloaded.
@@ -132,14 +132,14 @@ curl -I http://job-control.moifi.com/login   # expect 200
 ## 6. HTTPS
 
 ```bash
-sudo certbot --nginx -d job-control.moifi.com
+sudo certbot --nginx -d jobcontrol.moifi.com
 ```
 
-Choose to redirect HTTP to HTTPS. Then open `/etc/nginx/sites-available/job-control.moifi.com.conf`, compare with `deploy/nginx/job-control.moifi.com.https-example.conf` and add what Certbot did not: the security headers, `client_max_body_size` (12m for uploads) and the `limit_req` lines. Then `sudo nginx -t && sudo systemctl reload nginx`. Renewal is automatic (`systemctl list-timers | grep certbot`).
+Choose to redirect HTTP to HTTPS. Then open `/etc/nginx/sites-available/jobcontrol.moifi.com.conf`, compare with `deploy/nginx/jobcontrol.moifi.com.https-example.conf` and add what Certbot did not: the security headers, `client_max_body_size` (12m for uploads) and the `limit_req` lines. Then `sudo nginx -t && sudo systemctl reload nginx`. Renewal is automatic (`systemctl list-timers | grep certbot`).
 
 ## 7. First check in the browser
 
-1. Open https://job-control.moifi.com and sign up with `ADMIN_EMAIL`.
+1. Open https://jobcontrol.moifi.com and sign up with `ADMIN_EMAIL`.
 2. The verification email should arrive (check spam). If not: `docker compose --env-file .env.production logs app | grep -i mail`.
 3. After verifying, the **Admin** link should appear in the menu.
 4. Create a process, add an interview and upload a small PDF.

@@ -1,7 +1,7 @@
 # Production stack for job-control: only the app runs in Docker.
 # - PostgreSQL is the one already installed on the server (127.0.0.1:5432), with its own
 #   jobcontrol user and database (see README, Deployment).
-# - Nginx on the host proxies https://job-control.moifi.com to 127.0.0.1:3000.
+# - Nginx on the host proxies https://jobcontrol.moifi.com to 127.0.0.1:3000.
 #
 # Settings and secrets live in .env.production on the server (not in git):
 #   cp .env.example .env.production   (fill it in, chmod 600)
