@@ -15,6 +15,7 @@ type Mail = { to: string; subject: string; text: string; html?: string };
  * - SMTP_TLS_CA_FILE: path to a PEM certificate to trust for the mail server, for a server with a
  *   self-signed certificate. Only that certificate is added; verification stays on.
  * - MAIL_CONSOLE=true prints every email instead of sending it, in any environment (for tests).
+ * - MAIL_OUTBOX_DIR=<folder> writes every email there as a JSON file instead of sending it (end-to-end tests).
  */
 const isProduction = () => process.env.NODE_ENV === "production";
 
@@ -57,6 +58,13 @@ function printToConsole(mail: Mail, reason: string) {
 }
 
 export async function sendMail(mail: Mail) {
+  const outbox = process.env.MAIL_OUTBOX_DIR?.trim();
+  if (outbox) {
+    fs.mkdirSync(/*turbopackIgnore: true*/ outbox, { recursive: true });
+    const file = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.json`;
+    fs.writeFileSync(/*turbopackIgnore: true*/ `${outbox}/${file}`, JSON.stringify({ ...mail, at: new Date().toISOString() }));
+    return;
+  }
   if (process.env.MAIL_CONSOLE === "true") {
     printToConsole(mail, "MAIL_CONSOLE=true");
     return;

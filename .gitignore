@@ -12,3 +12,6 @@ npm-debug.log*
 .DS_Store
 AGENTS.md
 /certs/
+/.e2e/
+/playwright-report/
+/test-results/

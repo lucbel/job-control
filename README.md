@@ -45,6 +45,40 @@ In `.env.local` set `BETTER_AUTH_URL=http://localhost:3000` and any long `BETTER
 
 Other scripts: `npm run typecheck`, `npm run build`, `npm run db:generate` (new migration after editing `src/db/schema.ts`).
 
+## Tests
+
+```bash
+npm test            # unit tests (Vitest), a few seconds, no database needed
+npm run test:e2e    # end-to-end tests (Playwright): builds the app, runs it against a test database, drives a browser
+npm run test:all    # both
+```
+
+One-time setup for the end-to-end tests:
+
+```bash
+psql -U postgres -c "CREATE DATABASE jobcontrol_test OWNER jobcontrol;"
+npx playwright install --with-deps chromium     # browser for the tests (asks for sudo in WSL/Linux)
+```
+
+- The tests use `postgres://jobcontrol:jobcontrol@127.0.0.1:5432/jobcontrol_test`; set `E2E_DATABASE_URL` to use another one. Its name must end in `_test`: **all its tables are deleted at the start of every run.** Your development database is never touched.
+- The app runs as in production (`.next/standalone`) on port 3100 (`E2E_PORT`), with email verification on. Emails are written to `.e2e/outbox/` instead of being sent, and the tests open the links from there. Uploads go to `.e2e/uploads/`.
+- After a failure, `npx playwright show-report` opens the report, with a trace of each failed test.
+- CI (`.github/workflows/ci.yml`) runs both on every pull request, with a PostgreSQL service.
+
+### What is covered
+
+| Area | Unit tests (`tests/unit`) | End-to-end tests (`tests/e2e`) |
+| --- | --- | --- |
+| Accounts | | Sign-up with email verification, unverified login blocked, password mismatch, wrong password, redirect when signed out, password reset by email, log out, delete account |
+| Processes | Validation of every field (contract/freelance pay, hybrid days, URLs, enums, currency, dates, company) | Validation keeps input, contract and freelance processes, annual equivalent, new company from the form, reuse of an existing company (from the list or by name), list filters and search, edit, archive, final status closes, delete |
+| Inside a process | Status, interview, feedback and contact validation; local time zone conversion | Interview in local time and the "move to Interviewing" suggestion, status change with comment and history, feedback, contacts |
+| Documents | Content check by file signature (real vs. disguised files) | Upload, rejection of a fake PDF, download with `nosniff`, no download or upload by another user |
+| Other pages | Money formatting, CSV escaping (formula injection) | Calendar, companies, settings (billable days change the annual equivalent), CSV export, admin page only for admins |
+| Security | | Users only see their own processes (pages, edit, export) |
+| Mobile | | Phone layout: no sideways scrolling, bottom navigation |
+
+Not covered yet: real SMTP sending, the Turnstile captcha, the registration-closed mode, unverified-account cleanup, rate limits (turned off in the tests with `AUTH_RATE_LIMIT=off`), and the Docker/Nginx deployment.
+
 ## Email
 
 The app sends verification and password reset emails through the moifi.com mail server, as `job-control@moifi.com`. Everything is configured with environment variables; the password is never stored in the repository.

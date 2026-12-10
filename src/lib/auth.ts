@@ -85,7 +85,8 @@ export const auth = betterAuth({
     updateAge: 60 * 60 * 24,
   },
   rateLimit: {
-    enabled: process.env.NODE_ENV === "production",
+    // AUTH_RATE_LIMIT=off is only for the end-to-end tests, which sign up many users quickly.
+    enabled: process.env.NODE_ENV === "production" && process.env.AUTH_RATE_LIMIT !== "off",
     window: 60,
     max: 100,
     customRules: {
