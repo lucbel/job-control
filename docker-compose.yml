@@ -8,7 +8,11 @@
 #   docker compose --env-file .env.production up -d --build
 services:
   app:
-    build: .
+    # Build on the host network too: the server's nftables forward chain drops all traffic from
+    # Docker's bridge networks, so npm ci cannot reach the registry from a bridged build.
+    build:
+      context: .
+      network: host
     image: ghcr.io/lucbel/job-control:${APP_TAG:-latest}
     restart: unless-stopped
     env_file: .env.production
