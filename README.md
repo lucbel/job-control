@@ -114,7 +114,7 @@ The app sends verification and password reset emails through the moifi.com mail 
 
 | Variable | Value |
 | --- | --- |
-| `SMTP_HOST` | `mail.moifi.com` |
+| `SMTP_HOST` | `mail.example.com` |
 | `SMTP_PORT` | `587` (STARTTLS) or `465` (TLS) |
 | `SMTP_SECURE` | `false` for 587, `true` for 465 (empty: guessed from the port) |
 | `SMTP_USER` | `job-control@moifi.com` |
@@ -124,10 +124,10 @@ The app sends verification and password reset emails through the moifi.com mail 
 - **Development** (`.env.local`): fill these in to send real emails. If `SMTP_HOST`, `SMTP_USER` or `SMTP_PASSWORD` is empty, or the mail server can't be reached, the email is printed to the `npm run dev` console instead, and nothing fails.
 - **Production** (`.env.production` on the server): all of them are required. A missing value or a failed send is logged as `[mail] …` in `docker compose logs app` and the user sees an error.
 - `.env.local` and `.env.production` are ignored by git (`.gitignore`) and by the Docker build (`.dockerignore`). Keep `.env.production` readable only by the deploy user (`chmod 600`).
-- **Self-signed mail certificate:** if sending fails with `self-signed certificate`, the mail server isn't using a real certificate. The proper fix is a Let's Encrypt certificate for `mail.moifi.com` in the mail server. Until then, save the server's certificate and point `SMTP_TLS_CA_FILE` at it; only that certificate is trusted and verification stays on:
+- **Self-signed mail certificate:** if sending fails with `self-signed certificate`, the mail server isn't using a real certificate. The proper fix is a Let's Encrypt certificate on the mail server. Until then, save the server's certificate and point `SMTP_TLS_CA_FILE` at it; only that certificate is trusted and verification stays on:
   ```bash
   mkdir -p certs
-  openssl s_client -starttls smtp -connect mail.moifi.com:587 -servername mail.moifi.com </dev/null | openssl x509 > certs/mail.pem
+  openssl s_client -starttls smtp -connect mail.example.com:587 -servername mail.example.com </dev/null | openssl x509 > certs/mail.pem
   # .env.local: SMTP_TLS_CA_FILE=/absolute/path/to/certs/mail.pem
   ```
   `certs/` is ignored by git. In Docker the file must be inside the container (mount it and use the path inside the container).
@@ -159,7 +159,7 @@ Only the app runs in Docker (`docker-compose.yml`). It uses the PostgreSQL alrea
    Fill in `.env.production` (it stays on the server, outside git):
    - `BETTER_AUTH_SECRET`: `openssl rand -base64 32`
    - `DATABASE_URL`: the line printed in step 2.
-   - `SMTP_*` and `MAIL_FROM`: the `job-control@moifi.com` mailbox (see [Email](#email)). Use `mail.moifi.com`, the name on the mail server's certificate (with host networking the container resolves and reaches it like the server itself).
+   - `SMTP_*` and `MAIL_FROM`: the `job-control@moifi.com` mailbox (see [Email](#email)). Use your mail server's host name (for example `mail.example.com`), the name on its certificate (with host networking the container resolves and reaches it like the server itself).
    - `ADMIN_EMAIL`: your address.
    - `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` (recommended with open registration).
 4. **Start:** `docker compose --env-file .env.production up -d --build`. Migrations run automatically when the app container starts. Check with `docker compose --env-file .env.production logs -f app` and `curl -I http://127.0.0.1:3000/login`.

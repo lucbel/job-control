@@ -80,24 +80,24 @@ nano .env.production
 | `BETTER_AUTH_URL` | `https://jobcontrol.moifi.com` |
 | `BETTER_AUTH_SECRET` | the `openssl rand -base64 32` output |
 | `DATABASE_URL` | the line printed in step 1 |
-| `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` | `mail.moifi.com` / `587` / `false` |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` | `mail.example.com` / `587` / `false` |
 | `SMTP_USER` / `SMTP_PASSWORD` | `job-control@moifi.com` / its password |
 | `MAIL_FROM` | `"job-control <job-control@moifi.com>"` |
-| `SMTP_TLS_CA_FILE` | empty if mail.moifi.com has a real certificate; otherwise see below |
+| `SMTP_TLS_CA_FILE` | empty if your mail server has a real certificate; otherwise see below |
 | `ADMIN_EMAIL` | your address (gets the admin role) |
 | `REGISTRATION_MODE` | `open`, or `closed` until you are ready |
 | `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | recommended with open registration |
 | `DEMO_DATA`, `EMAIL_VERIFICATION`, `MAIL_CONSOLE` | leave empty |
 
-**Mail server with a self-signed certificate** (until mail.moifi.com gets a Let's Encrypt one):
+**Mail server with a self-signed certificate** (until it gets a Let's Encrypt one):
 
 ```bash
 mkdir -p certs
-openssl s_client -starttls smtp -connect mail.moifi.com:587 -servername mail.moifi.com </dev/null \
-  | openssl x509 > certs/mail.moifi.com.pem
+openssl s_client -starttls smtp -connect mail.example.com:587 -servername mail.example.com </dev/null \
+  | openssl x509 > certs/mail.pem
 ```
 
-and set `SMTP_TLS_CA_FILE=/app/certs/mail.moifi.com.pem` (the `certs` folder is mounted read-only into the container).
+and set `SMTP_TLS_CA_FILE=/app/certs/mail.pem` (the `certs` folder is mounted read-only into the container).
 
 ## 4. Start the app
 
