@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Update job-control on the server to the latest commit of the deployed branch and restart it.
+# Update job-control on the server to the latest commit of main and restart it.
+# The server always runs main: merge to main what you want deployed.
 # Run on the server from the app folder:  ./deploy/update.sh
 # Migrations run automatically when the new container starts.
 set -euo pipefail
@@ -10,7 +11,15 @@ cd "$APP_DIR"
 [ -f .env.production ] || { echo "Missing $APP_DIR/.env.production (see docs/deploy.md)"; exit 1; }
 mkdir -p certs
 
-git pull --ff-only
+BRANCH=main
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+  echo "There are local changes to tracked files in $APP_DIR; commit or discard them first:"
+  git status --short --untracked-files=no
+  exit 1
+fi
+git fetch origin "$BRANCH"
+[ "$(git rev-parse --abbrev-ref HEAD)" = "$BRANCH" ] || git checkout "$BRANCH"
+git pull --ff-only origin "$BRANCH"
 docker compose --env-file .env.production up -d --build
 docker image prune -f >/dev/null
 

@@ -123,7 +123,7 @@ Only the app runs in Docker (`docker-compose.yml`). It uses the PostgreSQL alrea
 3. **Code and settings:**
    ```bash
    sudo mkdir -p /opt/job-control && sudo chown $USER /opt/job-control
-   git clone git@github.com:lucbel/job-control.git /opt/job-control
+   git clone --branch main git@github.com:lucbel/job-control.git /opt/job-control   # the server always runs main
    cd /opt/job-control
    cp .env.example .env.production && chmod 600 .env.production
    ```

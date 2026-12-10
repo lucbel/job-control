@@ -60,10 +60,11 @@ Host github-job-control
 CFG
 
 sudo mkdir -p /opt/job-control && sudo chown $USER: /opt/job-control
-git clone github-job-control:lucbel/job-control.git /opt/job-control
+git clone --branch main github-job-control:lucbel/job-control.git /opt/job-control
 cd /opt/job-control
-git checkout main   # or feature/app-phase-0-1 until it is merged
 ```
+
+The server always runs `main`: merge to `main` what you want deployed, then run `deploy/update.sh` (see [Updating later](#updating-later)).
 
 ## 3. Settings (`.env.production`)
 
@@ -164,7 +165,7 @@ So verification emails do not land in spam, `moifi.com` needs SPF, DKIM and DMAR
 cd /opt/job-control && ./deploy/update.sh
 ```
 
-It pulls the deployed branch, rebuilds, restarts (migrations run on start) and waits until the app answers.
+It switches to `main` if needed, pulls the latest `main` from GitHub, rebuilds, restarts (migrations run on start) and waits until the app answers.
 
 ## Troubleshooting
 
