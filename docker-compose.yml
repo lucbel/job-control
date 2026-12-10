@@ -22,6 +22,9 @@ services:
       UPLOAD_DIR: /data/uploads
     volumes:
       - uploads:/data/uploads
+      # Only needed while mail.moifi.com has a self-signed certificate: put it in ./certs on the
+      # server and set SMTP_TLS_CA_FILE=/app/certs/mail.moifi.com.pem in .env.production.
+      - ./certs:/app/certs:ro
 
 volumes:
   uploads:

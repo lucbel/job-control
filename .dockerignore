@@ -8,3 +8,8 @@ data
 !.env.example
 docs
 *.md
+certs
+.e2e
+tests
+playwright-report
+test-results

@@ -107,6 +107,8 @@ The app sends verification and password reset emails through the moifi.com mail 
 
 ## Deployment on the server
 
+Full step-by-step runbook (SSH, deploy key, checks, troubleshooting, updates): [docs/deploy.md](docs/deploy.md). Summary:
+
 Only the app runs in Docker (`docker-compose.yml`). It uses the PostgreSQL already installed on the server (`127.0.0.1:5432`) with its own user and database, and listens on `127.0.0.1:3000`, so Nginx on the host is the only way in. The container uses host networking so it can reach PostgreSQL on `127.0.0.1` without exposing the database to Docker networks.
 
 1. **DNS (GoDaddy):** add an `A` record `job-control` pointing to the server's IP.
