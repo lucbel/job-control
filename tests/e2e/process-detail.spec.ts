@@ -31,8 +31,12 @@ test.describe("inside a process", () => {
     await page.selectOption("dialog #status", "technical_test");
     await page.fill("dialog #comment", "Take-home sent");
     await page.click('dialog button:has-text("Save")');
-    await expect(page.locator("main")).toContainText("Technical test");
+    // The dialog closes once the change is saved. Checking only the page text is not enough: the
+    // dialog's status list always contains "Technical test", so the history could be opened too early.
+    await expect(page.locator("dialog")).toBeHidden();
+    await expect(page.locator("h1 + span")).toHaveText("Technical test");
     await page.goto(`${url}?tab=history`);
+    await expect(page.locator("main")).toContainText("Applied → Technical test");
     await expect(page.locator("main")).toContainText("Technical test");
     await expect(page.locator("main")).toContainText("Take-home sent");
   });
