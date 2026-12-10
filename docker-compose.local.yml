@@ -1,0 +1,14 @@
+# Run the production container on a developer PC with Docker Desktop (Windows/macOS), where host
+# networking does not reach the PC. Never loaded automatically; use it explicitly:
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml --env-file .env.production up -d --build
+# .env.production (git-ignored) needs DATABASE_URL=postgres://jobcontrol:<password>@host.docker.internal:5432/jobcontrol
+# and the PC's PostgreSQL must accept connections from Docker's addresses (pg_hba.conf, firewall).
+services:
+  app:
+    network_mode: bridge
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      HOSTNAME: 0.0.0.0
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

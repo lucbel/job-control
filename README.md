@@ -106,6 +106,16 @@ Only the app runs in Docker (`docker-compose.yml`). It uses the PostgreSQL alrea
 7. **Backups:** install `deploy/backup.sh` in the deploy user's crontab (instructions at the top of the file) and copy the backup folder off the server. It dumps the `jobcontrol` database with the server's `pg_dump` and archives the uploads volume.
 8. **Before opening registration:** replace the placeholder text in `src/app/privacy/page.tsx` and `src/app/terms/page.tsx`.
 
+### Testing the container on a PC
+
+`docker-compose.yml` uses host networking, which only reaches the host's PostgreSQL on Linux. With Docker Desktop, add `docker-compose.local.yml`:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.local.yml --env-file .env.production up -d --build
+```
+
+In that `.env.production`, `DATABASE_URL` uses `host.docker.internal` instead of `localhost`, and the PC's PostgreSQL must allow Docker's addresses (`172.16.0.0/12`, `192.168.65.0/24`) in `pg_hba.conf` and the firewall.
+
 ### Updating
 
 ```bash
