@@ -194,7 +194,7 @@
     "chooseExisting": "Choisir plutôt une entreprise existante",
     "offerUrl": "Lien vers l’offre",
     "source": "Source",
-    "sourceHint": "LinkedIn, Indeed, cooptation, recruteur…",
+    "sourceHint": "LinkedIn, Welcome to the Jungle, cooptation, recruteur…",
     "sources": {
       "companyWebsite": "Site de l’entreprise",
       "referral": "Cooptation",

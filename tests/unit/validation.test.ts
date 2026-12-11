@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contactSchema, feedbackSchema, interviewSchema, NEW_COMPANY, processSchema, settingsSchema, statusChangeSchema } from "@/lib/validation";
+import { contactSchema, feedbackSchema, interviewSchema, NEW_COMPANY, processSchema, settingsSchema, SOURCE_SUGGESTIONS, statusChangeSchema } from "@/lib/validation";
 
 const COMPANY_ID = "6f1c2c8e-8f43-4f0e-9a43-3a3f2a1b9c10";
 const base = {
@@ -102,5 +102,13 @@ describe("other schemas", () => {
     });
     expect(settingsSchema.safeParse({ name: "R", locale: "es", defaultCurrency: "EUR", billableDaysPerYear: "0" }).success).toBe(false);
     expect(settingsSchema.safeParse({ name: "R", locale: "de", defaultCurrency: "EUR", billableDaysPerYear: "200" }).success).toBe(false);
+  });
+});
+
+describe("process source", () => {
+  it("suggests Welcome to the Jungle and accepts it as a source", () => {
+    expect(SOURCE_SUGGESTIONS).toContain("Welcome to the Jungle");
+    const parsed = processSchema.parse({ ...base, source: "Welcome to the Jungle" });
+    expect(parsed.source).toBe("Welcome to the Jungle");
   });
 });

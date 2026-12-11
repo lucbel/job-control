@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useMessages, useTranslations } from "next-intl";
 import { Field, Input, Select, Textarea } from "@/components/ui";
 import { ActionForm, FormMessage, SubmitButton } from "@/components/form";
-import { NEW_COMPANY, type FormState } from "@/lib/validation";
+import { NEW_COMPANY, SOURCE_SUGGESTIONS, type FormState } from "@/lib/validation";
 
 export type ProcessFormValues = {
   title: string;
@@ -151,7 +151,7 @@ export function ProcessForm({
         <Field label={t("source")} htmlFor="source" error={err("source")} hint={t("sourceHint")}>
           <Input id="source" name="source" list="source-list" maxLength={100} defaultValue={initial.source} />
           <datalist id="source-list">
-            {["LinkedIn", "InfoJobs", "Indeed", t("sources.companyWebsite"), t("sources.referral"), t("sources.recruiter")].map((s) => (
+            {[...SOURCE_SUGGESTIONS, t("sources.companyWebsite"), t("sources.referral"), t("sources.recruiter")].map((s) => (
               <option key={s} value={s} />
             ))}
           </datalist>

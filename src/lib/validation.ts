@@ -13,6 +13,9 @@ import {
 } from "@/db/schema";
 
 /** Value of the company picker's "add a new company" option. */
+/** Job board names suggested in the process "source" field (brand names, not translated). */
+export const SOURCE_SUGGESTIONS = ["LinkedIn", "InfoJobs", "Indeed", "Welcome to the Jungle"] as const;
+
 export const NEW_COMPANY = "__new__";
 
 const emptyToNull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
