@@ -19,10 +19,10 @@ async function build(type: ExportType, userId: string) {
         .orderBy(asc(jobProcess.createdAt));
       return toCsv(
         ["id", "company", "title", "status", "contract_type", "contract_time_type", "wfh_policy", "on_site_days_per_week", "location",
-          "daily_rate", "annual_gross_salary", "currency", "contract_start_date", "contract_end_date", "applied_at", "deadline",
+          "daily_rate_min", "daily_rate_max", "annual_gross_salary_min", "annual_gross_salary_max", "currency", "contract_start_date", "contract_end_date", "applied_at", "deadline",
           "priority", "interest", "source", "offer_url", "archived", "notes", "description", "created_at"],
         rows.map(({ p, companyName }) => [p.id, companyName, p.title, p.status, p.contractType, p.contractTimeType, p.wfhPolicy,
-          p.onSiteDaysPerWeek, p.location, p.dailyRate, p.annualGrossSalary, p.currency, p.contractStartDate, p.contractEndDate,
+          p.onSiteDaysPerWeek, p.location, p.dailyRateMin, p.dailyRateMax, p.annualGrossSalaryMin, p.annualGrossSalaryMax, p.currency, p.contractStartDate, p.contractEndDate,
           p.appliedAt, p.deadline, p.priority, p.interest, p.source, p.offerUrl, p.archived, p.notes, p.description, p.createdAt]),
       );
     }

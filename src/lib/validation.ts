@@ -33,6 +33,13 @@ const optMoney = z
   .preprocess(emptyToNull, z.coerce.number().positive().max(1e10).nullable().optional())
   .transform((v) => (v === null || v === undefined ? null : v.toFixed(2)));
 
+const rangeInOrder = (min: string | null, max: string | null) => min === null || max === null || Number(max) >= Number(min);
+
+/** A pay range from the form: one figure alone (min or max) is stored as min = max. */
+export function payRange(min: string | null, max: string | null): [string | null, string | null] {
+  return [min ?? max, max ?? min];
+}
+
 export const currencySchema = z
   .string()
   .trim()
@@ -55,8 +62,10 @@ export const processSchema = z
     wfhPolicy: z.enum(WFH_POLICIES),
     onSiteDaysPerWeek: optInt(0, 7),
     location: optText(200),
-    dailyRate: optMoney,
-    annualGrossSalary: optMoney,
+    dailyRateMin: optMoney,
+    dailyRateMax: optMoney,
+    annualGrossSalaryMin: optMoney,
+    annualGrossSalaryMax: optMoney,
     currency: currencySchema,
     contractStartDate: optDate,
     contractEndDate: optDate,
@@ -67,13 +76,24 @@ export const processSchema = z
     description: optText(50000),
     notes: optText(20000),
   })
-  .transform((p) => ({
-    ...p,
-    // Only keep the compensation field that matches the contract type.
-    dailyRate: p.contractType === "freelance" ? p.dailyRate : null,
-    annualGrossSalary: p.contractType === "contract" ? p.annualGrossSalary : null,
-    onSiteDaysPerWeek: p.wfhPolicy === "hybrid" ? p.onSiteDaysPerWeek : null,
-  }))
+  .refine((p) => p.contractType !== "freelance" || rangeInOrder(p.dailyRateMin, p.dailyRateMax), { message: "@rangeOrder", path: ["dailyRateMax"] })
+  .refine((p) => p.contractType !== "contract" || rangeInOrder(p.annualGrossSalaryMin, p.annualGrossSalaryMax), {
+    message: "@rangeOrder",
+    path: ["annualGrossSalaryMax"],
+  })
+  .transform((p) => {
+    // Only keep the pay range that matches the contract type; a single figure becomes min = max.
+    const daily = p.contractType === "freelance" ? payRange(p.dailyRateMin, p.dailyRateMax) : [null, null];
+    const annual = p.contractType === "contract" ? payRange(p.annualGrossSalaryMin, p.annualGrossSalaryMax) : [null, null];
+    return {
+      ...p,
+      dailyRateMin: daily[0],
+      dailyRateMax: daily[1],
+      annualGrossSalaryMin: annual[0],
+      annualGrossSalaryMax: annual[1],
+      onSiteDaysPerWeek: p.wfhPolicy === "hybrid" ? p.onSiteDaysPerWeek : null,
+    };
+  })
   .refine((p) => !p.contractStartDate || !p.contractEndDate || p.contractEndDate >= p.contractStartDate, {
     message: "@endBeforeStart",
     path: ["contractEndDate"],

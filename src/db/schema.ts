@@ -179,8 +179,11 @@ export const jobProcess = pgTable(
     wfhPolicy: wfhPolicy("wfh_policy").notNull(),
     onSiteDaysPerWeek: smallint("on_site_days_per_week"),
     location: text("location"),
-    dailyRate: numeric("daily_rate", { precision: 12, scale: 2 }),
-    annualGrossSalary: numeric("annual_gross_salary", { precision: 12, scale: 2 }),
+    // Pay is a range: freelance => daily rate, contract => annual gross salary. A single figure has min = max.
+    dailyRateMin: numeric("daily_rate_min", { precision: 12, scale: 2 }),
+    dailyRateMax: numeric("daily_rate_max", { precision: 12, scale: 2 }),
+    annualGrossSalaryMin: numeric("annual_gross_salary_min", { precision: 12, scale: 2 }),
+    annualGrossSalaryMax: numeric("annual_gross_salary_max", { precision: 12, scale: 2 }),
     currency: text("currency").notNull().default("EUR"),
     contractStartDate: date("contract_start_date"),
     contractEndDate: date("contract_end_date"),
@@ -199,7 +202,15 @@ export const jobProcess = pgTable(
     index("job_process_company_idx").on(t.companyId),
     check(
       "job_process_compensation_matches_contract",
-      sql`(${t.contractType} = 'freelance' AND ${t.annualGrossSalary} IS NULL) OR (${t.contractType} = 'contract' AND ${t.dailyRate} IS NULL)`,
+      sql`(${t.contractType} = 'freelance' AND ${t.annualGrossSalaryMin} IS NULL AND ${t.annualGrossSalaryMax} IS NULL) OR (${t.contractType} = 'contract' AND ${t.dailyRateMin} IS NULL AND ${t.dailyRateMax} IS NULL)`,
+    ),
+    check(
+      "job_process_daily_rate_range",
+      sql`${t.dailyRateMin} IS NULL OR ${t.dailyRateMax} IS NULL OR ${t.dailyRateMax} >= ${t.dailyRateMin}`,
+    ),
+    check(
+      "job_process_annual_gross_salary_range",
+      sql`${t.annualGrossSalaryMin} IS NULL OR ${t.annualGrossSalaryMax} IS NULL OR ${t.annualGrossSalaryMax} >= ${t.annualGrossSalaryMin}`,
     ),
     check(
       "job_process_on_site_days_range",

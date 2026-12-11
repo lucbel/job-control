@@ -74,30 +74,30 @@ async function seedUser(demo: (typeof DEMO_USERS)[number]) {
         {
           userId, companyId: acme.id, title: "Senior Backend Engineer", status: "interviewing",
           contractType: "contract", contractTimeType: "full_time", wfhPolicy: "hybrid", onSiteDaysPerWeek: 2,
-          location: "Madrid", annualGrossSalary: "58000", source: "LinkedIn", priority: 5, interest: 4,
+          location: "Madrid", annualGrossSalaryMin: "55000", annualGrossSalaryMax: "62000", source: "LinkedIn", priority: 5, interest: 4,
           appliedAt: isoDate(daysFromNow(-12)), offerUrl: "https://jobs.example/acme/123",
         },
         {
           userId, companyId: globex.id, title: "Freelance React Developer", status: "applied",
-          contractType: "freelance", contractTimeType: "full_time", wfhPolicy: "remote", dailyRate: "450",
+          contractType: "freelance", contractTimeType: "full_time", wfhPolicy: "remote", dailyRateMin: "420", dailyRateMax: "480",
           contractStartDate: isoDate(daysFromNow(30)), contractEndDate: isoDate(daysFromNow(210)),
           source: "Recruiter", priority: 4, interest: 5, appliedAt: isoDate(daysFromNow(-5)),
         },
         {
           userId, companyId: initech.id, title: "Tech Lead", status: "offer_received",
           contractType: "contract", contractTimeType: "full_time", wfhPolicy: "on_site",
-          location: "Barcelona", annualGrossSalary: "72000", priority: 3, interest: 3,
+          location: "Barcelona", annualGrossSalaryMin: "72000", annualGrossSalaryMax: "72000", priority: 3, interest: 3,
           appliedAt: isoDate(daysFromNow(-30)), deadline: isoDate(daysFromNow(4)),
         },
         {
           userId, companyId: umbrella.id, title: "Part-time Data Engineer", status: "saved",
-          contractType: "freelance", contractTimeType: "partial", wfhPolicy: "remote", dailyRate: "380",
+          contractType: "freelance", contractTimeType: "partial", wfhPolicy: "remote", dailyRateMin: "350", dailyRateMax: "400",
           interest: 2, notes: "Ask about the number of days per week.",
         },
         {
           userId, companyId: acme.id, title: "Platform Engineer", status: "rejected",
           contractType: "contract", contractTimeType: "full_time", wfhPolicy: "hybrid", onSiteDaysPerWeek: 3,
-          location: "Madrid", annualGrossSalary: "52000", appliedAt: isoDate(daysFromNow(-60)),
+          location: "Madrid", annualGrossSalaryMin: "48000", annualGrossSalaryMax: "54000", appliedAt: isoDate(daysFromNow(-60)),
         },
       ])
       .returning();

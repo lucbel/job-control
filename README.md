@@ -8,7 +8,7 @@ The plan is in [docs/plan.md](docs/plan.md). The code and all documentation are 
 
 - Accounts: sign up with email verification, sign in, password reset, account deletion, optional Cloudflare Turnstile captcha, admin page (ban, unban, delete users).
 - Processes: list with filters (status, contract type, work from home policy, search) and an active / closed / all view, create, edit, archive and delete.
-- Process properties: company, role, offer link, location, contract type (freelance with a daily rate, or contract with an annual gross salary), full time or partial, remote / hybrid / on-site (with on-site days), optional contract start and end dates, priority, interest, source, notes.
+- Process properties: company, role, offer link, location, contract type (freelance with a daily rate range, or contract with an annual gross salary range; offers usually give a min–max), full time or partial, remote / hybrid / on-site (with on-site days), optional contract start and end dates, priority, interest, source, notes.
 - Inside a process: change status (with a note and a history), interviews, feedback, contacts, documents (CV, cover letter, job description, other), timeline.
 - Documents: 10 MB per file, 100 MB per user, content type checked from the file bytes, downloads only for the owner.
 - Calendar of upcoming interviews, companies list, settings (language, default currency, billable days per year), CSV export.

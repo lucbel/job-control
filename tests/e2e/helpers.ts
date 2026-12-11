@@ -79,7 +79,9 @@ type NewProcess = {
   company: string;
   newCompany?: boolean;
   contractType?: "contract" | "freelance";
+  /** Minimum pay (daily rate or annual salary); payMax is the top of the range. */
   pay?: string;
+  payMax?: string;
   wfh?: "remote" | "hybrid" | "on_site";
   onSiteDays?: string;
   status?: string;
@@ -98,7 +100,9 @@ export async function createProcess(page: Page, p: NewProcess) {
   await page.selectOption("#contractType", p.contractType ?? "contract");
   if (p.wfh) await page.selectOption("#wfhPolicy", p.wfh);
   if (p.onSiteDays) await page.fill("#onSiteDaysPerWeek", p.onSiteDays);
-  if (p.pay) await page.fill(p.contractType === "freelance" ? "#dailyRate" : "#annualGrossSalary", p.pay);
+  const payField = p.contractType === "freelance" ? "#dailyRate" : "#annualGrossSalary";
+  if (p.pay) await page.fill(`${payField}Min`, p.pay);
+  if (p.payMax) await page.fill(`${payField}Max`, p.payMax);
   if (p.status) await page.selectOption("#status", p.status);
   await page.click('button[type="submit"]');
   await page.waitForURL(/\/processes\/[0-9a-f-]{36}$/);

@@ -12,18 +12,38 @@ const base = {
 };
 
 describe("processSchema", () => {
-  it("accepts a contract process and keeps only the annual salary", () => {
-    const r = processSchema.parse({ ...base, annualGrossSalary: "55000", dailyRate: "400" });
-    expect(r.annualGrossSalary).toBe("55000.00");
-    expect(r.dailyRate).toBeNull();
+  it("accepts a contract process and keeps only the annual salary range", () => {
+    const r = processSchema.parse({ ...base, annualGrossSalaryMin: "55000", annualGrossSalaryMax: "65000", dailyRateMin: "400" });
+    expect(r.annualGrossSalaryMin).toBe("55000.00");
+    expect(r.annualGrossSalaryMax).toBe("65000.00");
+    expect(r.dailyRateMin).toBeNull();
+    expect(r.dailyRateMax).toBeNull();
     expect(r.currency).toBe("EUR");
     expect(r.status).toBe("saved");
   });
 
-  it("keeps only the daily rate for freelance", () => {
-    const r = processSchema.parse({ ...base, contractType: "freelance", dailyRate: "450", annualGrossSalary: "1" });
-    expect(r.dailyRate).toBe("450.00");
-    expect(r.annualGrossSalary).toBeNull();
+  it("keeps only the daily rate range for freelance", () => {
+    const r = processSchema.parse({ ...base, contractType: "freelance", dailyRateMin: "400", dailyRateMax: "500", annualGrossSalaryMin: "1" });
+    expect([r.dailyRateMin, r.dailyRateMax]).toEqual(["400.00", "500.00"]);
+    expect([r.annualGrossSalaryMin, r.annualGrossSalaryMax]).toEqual([null, null]);
+  });
+
+  it("stores a single figure as min = max", () => {
+    const onlyMin = processSchema.parse({ ...base, contractType: "freelance", dailyRateMin: "450", dailyRateMax: "" });
+    expect([onlyMin.dailyRateMin, onlyMin.dailyRateMax]).toEqual(["450.00", "450.00"]);
+    const onlyMax = processSchema.parse({ ...base, annualGrossSalaryMax: "60000" });
+    expect([onlyMax.annualGrossSalaryMin, onlyMax.annualGrossSalaryMax]).toEqual(["60000.00", "60000.00"]);
+    const none = processSchema.parse({ ...base });
+    expect([none.annualGrossSalaryMin, none.annualGrossSalaryMax]).toEqual([null, null]);
+  });
+
+  it("rejects a maximum below the minimum", () => {
+    const r = processSchema.safeParse({ ...base, annualGrossSalaryMin: "60000", annualGrossSalaryMax: "50000" });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0]).toMatchObject({ message: "@rangeOrder", path: ["annualGrossSalaryMax"] });
+    const d = processSchema.safeParse({ ...base, contractType: "freelance", dailyRateMin: "500", dailyRateMax: "400" });
+    expect(d.error?.issues[0]).toMatchObject({ message: "@rangeOrder", path: ["dailyRateMax"] });
+    expect(processSchema.safeParse({ ...base, annualGrossSalaryMin: "50000", annualGrossSalaryMax: "50000" }).success).toBe(true);
   });
 
   it("keeps on-site days only for hybrid", () => {

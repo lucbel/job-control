@@ -21,7 +21,7 @@ Enums: `process_status` (saved, applied, in_review, interviewing, technical_test
 
 Tables: `user` and the Better Auth tables, `company`, `job_process`, `process_status_history`, `interview`, `feedback`, `contact` + `process_contact`, `attachment`.
 
-`job_process`: job title, company, link, source, status, `contract_type`, `contract_time_type`, `wfh_policy`, on-site days per week (if hybrid), location, `daily_rate` (freelance only), `annual_gross_salary` (contract only), currency (EUR by default), optional contract start and end dates, application date, deadline, priority, interest, description, notes, archived. A CHECK constraint prevents filling the compensation field that does not apply.
+`job_process`: job title, company, link, source, status, `contract_type`, `contract_time_type`, `wfh_policy`, on-site days per week (if hybrid), location, a pay range: `daily_rate_min`/`daily_rate_max` (freelance only) or `annual_gross_salary_min`/`annual_gross_salary_max` (contract only), with min = max for a single figure, currency (EUR by default), optional contract start and end dates, application date, deadline, priority, interest, description, notes, archived. CHECK constraints prevent filling the pay range that does not apply and a maximum below the minimum.
 
 Attachments (CV, cover letter, job description): Docker volume `/data/uploads`, authenticated download through the app, 10 MB per file, 100 MB per user.
 

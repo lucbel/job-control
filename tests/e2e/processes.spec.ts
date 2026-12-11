@@ -33,6 +33,32 @@ test.describe("processes", () => {
     await expect(page.locator("main")).toContainText("€99,000"); // 450 × 220 billable days
   });
 
+  test("salary range: shown as min–max in the list and detail, kept when editing", async ({ page }) => {
+    await createProcess(page, { title: "Data Engineer", company: "Hooli", pay: "50000", payMax: "60000" });
+    await expect(page.locator("main")).toContainText("€50,000 – €60,000/year");
+    await page.goto("/processes");
+    await expect(page.locator("main")).toContainText("€50,000 – €60,000/year");
+
+    await page.goto("/processes");
+    await page.getByRole("link", { name: /Data Engineer/ }).first().click();
+    await page.getByRole("link", { name: "Edit" }).first().click();
+    await expect(page.locator("#annualGrossSalaryMin")).toHaveValue("50000.00");
+    await expect(page.locator("#annualGrossSalaryMax")).toHaveValue("60000.00");
+    await page.fill("#annualGrossSalaryMax", "45000");
+    await page.click('button[type="submit"]');
+    await expect(page.getByText("The maximum must not be lower than the minimum.")).toBeVisible();
+    await page.fill("#annualGrossSalaryMax", "65000");
+    await page.click('button[type="submit"]');
+    await page.waitForURL(/\/processes\/[0-9a-f-]{36}$/);
+    await expect(page.locator("main")).toContainText("€50,000 – €65,000/year");
+  });
+
+  test("freelance daily rate range gives an annual equivalent range", async ({ page }) => {
+    await createProcess(page, { title: "Vue Dev", company: "Pied Piper", contractType: "freelance", pay: "400", payMax: "500" });
+    await expect(page.locator("main")).toContainText("€400 – €500/day");
+    await expect(page.locator("main")).toContainText("€88,000 – €110,000"); // × 220 billable days
+  });
+
   test("new company from the form, then reuse it from the list", async ({ page }) => {
     await createProcess(page, { title: "Role A", company: "Initech" });
     await page.goto("/processes/new");

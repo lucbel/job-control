@@ -14,34 +14,54 @@ export function formatMoney(amount: string | number | null | undefined, currency
   }
 }
 
-/** Builds "€450/day" style texts; `t` is the "format" translator ("{amount}/day"). */
+/** "€400–€500" for a range, "€450" for a single figure (min = max, or only one end known). */
+export function formatMoneyRange(
+  min: string | number | null | undefined,
+  max: string | number | null | undefined,
+  currency: string,
+  locale: string = DEFAULT_LOCALE,
+) {
+  const lo = min === null || min === undefined || min === "" ? null : Number(min);
+  const hi = max === null || max === undefined || max === "" ? null : Number(max);
+  if (lo === null || hi === null || lo === hi || !Number.isFinite(lo) || !Number.isFinite(hi)) {
+    return formatMoney(lo ?? hi, currency, locale);
+  }
+  try {
+    return new Intl.NumberFormat(intl(locale), { style: "currency", currency, maximumFractionDigits: 0 }).formatRange(lo, hi);
+  } catch {
+    return `${lo.toFixed(0)}–${hi.toFixed(0)} ${currency}`;
+  }
+}
+
+/** Builds "€400 – €500/day" style texts; `t` is the "format" translator ("{amount}/day"). */
 type PayTranslator = (key: "perDay" | "perYear", values: { amount: string }) => string;
 
-export function compensationSummary(
-  p: {
-    contractType: "freelance" | "contract";
-    dailyRate: string | null;
-    annualGrossSalary: string | null;
-    currency: string;
-  },
-  locale: string,
-  t: PayTranslator,
-) {
+type PayFields = {
+  contractType: "freelance" | "contract";
+  dailyRateMin: string | null;
+  dailyRateMax: string | null;
+  annualGrossSalaryMin: string | null;
+  annualGrossSalaryMax: string | null;
+};
+
+export function compensationSummary(p: PayFields & { currency: string }, locale: string, t: PayTranslator) {
   if (p.contractType === "freelance") {
-    const v = formatMoney(p.dailyRate, p.currency, locale);
+    const v = formatMoneyRange(p.dailyRateMin, p.dailyRateMax, p.currency, locale);
     return v ? t("perDay", { amount: v }) : null;
   }
-  const v = formatMoney(p.annualGrossSalary, p.currency, locale);
+  const v = formatMoneyRange(p.annualGrossSalaryMin, p.annualGrossSalaryMax, p.currency, locale);
   return v ? t("perYear", { amount: v }) : null;
 }
 
-/** Indicative annual figure used to compare offers (daily rate × billable days). */
-export function annualEquivalent(
-  p: { contractType: "freelance" | "contract"; dailyRate: string | null; annualGrossSalary: string | null },
-  billableDays: number,
-) {
-  if (p.contractType === "freelance") return p.dailyRate ? Number(p.dailyRate) * billableDays : null;
-  return p.annualGrossSalary ? Number(p.annualGrossSalary) : null;
+/** Indicative annual range used to compare offers (daily rate × billable days); null without pay. */
+export function annualEquivalent(p: PayFields, billableDays: number): { min: number; max: number } | null {
+  const [lo, hi] =
+    p.contractType === "freelance" ? [p.dailyRateMin, p.dailyRateMax] : [p.annualGrossSalaryMin, p.annualGrossSalaryMax];
+  if (lo === null && hi === null) return null;
+  const factor = p.contractType === "freelance" ? billableDays : 1;
+  const min = Number(lo ?? hi) * factor;
+  const max = Number(hi ?? lo) * factor;
+  return { min, max };
 }
 
 export function formatDate(d: string | Date | null | undefined, locale: string = DEFAULT_LOCALE) {

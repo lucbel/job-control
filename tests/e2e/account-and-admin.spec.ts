@@ -26,11 +26,14 @@ test.describe("isolation, settings, export and admin", () => {
 
   test("CSV export of processes", async ({ page }) => {
     await signUpAndVerify(page);
-    await createProcess(page, { title: "Backend Engineer", company: "Acme" });
+    await createProcess(page, { title: "Backend Engineer", company: "Acme", pay: "50000", payMax: "60000" });
     const res = await page.request.get("/api/export?type=processes");
     expect(res.status()).toBe(200);
     expect(res.headers()["content-type"]).toContain("text/csv");
-    expect(await res.text()).toContain("Backend Engineer");
+    const csv = await res.text();
+    expect(csv).toContain("Backend Engineer");
+    expect(csv).toContain("daily_rate_min,daily_rate_max,annual_gross_salary_min,annual_gross_salary_max");
+    expect(csv).toContain(",50000.00,60000.00,");
   });
 
   test("admin page: only for admins, lists users", async ({ page, browser }) => {

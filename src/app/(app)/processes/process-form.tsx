@@ -17,8 +17,10 @@ export type ProcessFormValues = {
   wfhPolicy: string;
   onSiteDaysPerWeek: string;
   location: string;
-  dailyRate: string;
-  annualGrossSalary: string;
+  dailyRateMin: string;
+  dailyRateMax: string;
+  annualGrossSalaryMin: string;
+  annualGrossSalaryMax: string;
   currency: string;
   contractStartDate: string;
   contractEndDate: string;
@@ -30,6 +32,9 @@ export type ProcessFormValues = {
   notes: string;
 };
 
+function MoneyInput({ name, defaultValue }: { name: string; defaultValue: string }) {
+  return <Input id={name} name={name} type="number" min={0} step="0.01" inputMode="decimal" defaultValue={defaultValue} />;
+}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -203,21 +208,23 @@ export function ProcessForm({
 
       <Section title={t("compensation")}>
         {contractType === "freelance" ? (
-          <Field label={t("dailyRate")} htmlFor="dailyRate" error={err("dailyRate")}>
-            <Input id="dailyRate" name="dailyRate" type="number" min={0} step="0.01" inputMode="decimal" defaultValue={initial.dailyRate} />
-          </Field>
+          <>
+            <Field label={t("dailyRateMin")} htmlFor="dailyRateMin" error={err("dailyRateMin")}>
+              <MoneyInput name="dailyRateMin" defaultValue={initial.dailyRateMin} />
+            </Field>
+            <Field label={t("dailyRateMax")} htmlFor="dailyRateMax" error={err("dailyRateMax")} hint={t("rangeMaxHint")}>
+              <MoneyInput name="dailyRateMax" defaultValue={initial.dailyRateMax} />
+            </Field>
+          </>
         ) : (
-          <Field label={t("annualSalary")} htmlFor="annualGrossSalary" error={err("annualGrossSalary")}>
-            <Input
-              id="annualGrossSalary"
-              name="annualGrossSalary"
-              type="number"
-              min={0}
-              step="0.01"
-              inputMode="decimal"
-              defaultValue={initial.annualGrossSalary}
-            />
-          </Field>
+          <>
+            <Field label={t("annualSalaryMin")} htmlFor="annualGrossSalaryMin" error={err("annualGrossSalaryMin")}>
+              <MoneyInput name="annualGrossSalaryMin" defaultValue={initial.annualGrossSalaryMin} />
+            </Field>
+            <Field label={t("annualSalaryMax")} htmlFor="annualGrossSalaryMax" error={err("annualGrossSalaryMax")} hint={t("rangeMaxHint")}>
+              <MoneyInput name="annualGrossSalaryMax" defaultValue={initial.annualGrossSalaryMax} />
+            </Field>
+          </>
         )}
         <Field label={t("currency")} htmlFor="currency" error={err("currency")}>
           <Input id="currency" name="currency" required maxLength={3} list="currency-list" defaultValue={initial.currency} className="uppercase" />

@@ -58,7 +58,7 @@ test.describe("languages", () => {
       await page.fill("#title", "Développeuse backend");
       await page.fill("#newCompanyName", "Société Exemple");
       await page.selectOption("#contractType", "freelance");
-      await page.fill("#dailyRate", "550");
+      await page.fill("#dailyRateMin", "550");
       await page.click('button[type="submit"]');
       await page.waitForURL(/\/processes\/[0-9a-f-]{36}$/);
       await expect(page.getByText("Candidature envoyée").first()).toBeVisible();

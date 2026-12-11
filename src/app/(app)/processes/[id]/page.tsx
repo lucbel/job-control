@@ -6,7 +6,7 @@ import { ConfirmButton, SubmitButton } from "@/components/form";
 import { Button, Card, EmptyState, LinkButton, Select, StatusBadge, Tag, cx, Input } from "@/components/ui";
 import { FINAL_STATUSES } from "@/db/schema";
 import { getProcessDetail } from "@/lib/data";
-import { annualEquivalent, compensationSummary, formatBytes, formatDate, formatDateTime, formatMoney } from "@/lib/format";
+import { annualEquivalent, compensationSummary, formatBytes, formatDate, formatDateTime, formatMoneyRange } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 import { MAX_UPLOAD_BYTES } from "@/lib/storage";
 import { dateToLocalInput, getTimeZone } from "@/lib/tz";
@@ -174,7 +174,7 @@ export default async function ProcessPage({ params, searchParams }: PageProps<"/
                 [
                   t("fields.annualEquivalent"),
                   p.contractType === "freelance" && annual
-                    ? t("fields.annualEquivalentValue", { amount: formatMoney(annual, p.currency, locale) ?? "", days: billableDays })
+                    ? t("fields.annualEquivalentValue", { amount: formatMoneyRange(annual.min, annual.max, p.currency, locale) ?? "", days: billableDays })
                     : null,
                 ],
                 [t("fields.contractStart"), formatDate(p.contractStartDate, locale)],
