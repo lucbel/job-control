@@ -68,7 +68,8 @@ test.describe("public CV", () => {
     await expect(page.getByText("Current file: cv-2026.pdf")).toBeVisible();
     page.once("dialog", (d) => d.accept());
     await page.click('button:has-text("Delete CV")');
-    await expect(page.getByText("Upload your CV")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Upload your CV", exact: true })).toBeVisible();
+    await expect(page.getByText("Current file:")).toHaveCount(0);
     expect((await anon.goto(`/cv/${newSlug}`))!.status()).toBe(404);
   });
 });
