@@ -343,6 +343,24 @@ export const attachment = pgTable(
   ],
 );
 
+/** A user's CV, shown as a PDF on a public page at /cv/<slug> once published. One per user. */
+export const publicCv = pgTable(
+  "public_cv",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => user.id, { onDelete: "cascade" }),
+    slug: text("slug").notNull().unique(),
+    published: boolean("published").notNull().default(false),
+    originalName: text("original_name").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    storagePath: text("storage_path").notNull(),
+    ...timestamps,
+  },
+  (t) => [check("public_cv_slug_format", sql`${t.slug} ~ '^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$'`)],
+);
+
 export type JobProcess = typeof jobProcess.$inferSelect;
 export type ProcessStatus = (typeof PROCESS_STATUSES)[number];
 export type ContractType = (typeof CONTRACT_TYPES)[number];

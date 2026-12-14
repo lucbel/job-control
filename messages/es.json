@@ -34,7 +34,8 @@
     "companies": "Empresas",
     "settings": "Ajustes",
     "admin": "Admin",
-    "sections": "Secciones"
+    "sections": "Secciones",
+    "myCv": "Mi CV"
   },
   "enums": {
     "status": {
@@ -415,5 +416,42 @@
     "resetSubject": "Restablece tu contraseña de job-control",
     "resetIntro": "Alguien ha pedido restablecer la contraseña de tu cuenta de job-control. Abre este enlace para elegir una nueva:",
     "resetOutro": "Si no lo has pedido tú, puedes ignorar este email."
+  },
+  "cv": {
+    "title": "Mi CV",
+    "intro": "Sube tu CV en PDF y compártelo en una página pública.",
+    "uploadTitle": "Sube tu CV",
+    "replaceTitle": "Tu CV",
+    "current": "Archivo actual: {name} ({size}), actualizado el {date}.",
+    "file": "Archivo PDF",
+    "fileHint": "Solo PDF, hasta {max} MB.",
+    "replace": "Reemplazar",
+    "pdfOnly": "Solo se permiten archivos PDF.",
+    "uploadFirst": "Primero sube tu CV.",
+    "pageTitle": "Página pública",
+    "statusPublished": "Publicado: cualquiera con el enlace puede verlo.",
+    "statusHidden": "Sin publicar: solo tú puedes ver esta página.",
+    "hiddenHint": "Marca \"Publicar\" y guarda para hacerlo público.",
+    "copy": "Copiar enlace",
+    "copied": "Copiado",
+    "slug": "Dirección",
+    "slugHint": "De 3 a 40 letras minúsculas, números y guiones.",
+    "slugInvalid": "Usa de 3 a 40 letras minúsculas, números y guiones (no al principio ni al final).",
+    "slugTaken": "Esta dirección ya está en uso.",
+    "publish": "Publicar",
+    "publishHint": "Cualquiera con el enlace podrá ver y descargar tu CV sin iniciar sesión.",
+    "deleteTitle": "Eliminar CV",
+    "deleteText": "Elimina el archivo y la página pública.",
+    "deleteConfirm": "¿Eliminar tu CV y su página pública?",
+    "deleteButton": "Eliminar CV",
+    "publicTitle": "{name} · CV",
+    "publicDescription": "Currículum de {name}.",
+    "curriculum": "Currículum vitae",
+    "open": "Abrir PDF",
+    "download": "Descargar PDF",
+    "mobileHint": "Abre el CV en tu visor de PDF o descárgalo.",
+    "updated": "Actualizado el {date, date, long}",
+    "previewBanner": "Vista previa: esta página aún no está publicada, solo tú puedes verla.",
+    "previewManage": "Gestionar tu CV"
   }
 }

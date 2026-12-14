@@ -34,7 +34,8 @@
     "companies": "Companies",
     "settings": "Settings",
     "admin": "Admin",
-    "sections": "Sections"
+    "sections": "Sections",
+    "myCv": "My CV"
   },
   "enums": {
     "status": {
@@ -415,5 +416,42 @@
     "resetSubject": "Reset your job-control password",
     "resetIntro": "Someone asked to reset the password of your job-control account. Open this link to choose a new one:",
     "resetOutro": "If you did not ask for this, you can ignore this email."
+  },
+  "cv": {
+    "title": "My CV",
+    "intro": "Upload your CV as a PDF and share it on a public page.",
+    "uploadTitle": "Upload your CV",
+    "replaceTitle": "Your CV",
+    "current": "Current file: {name} ({size}), updated {date}.",
+    "file": "PDF file",
+    "fileHint": "PDF only, up to {max} MB.",
+    "replace": "Replace",
+    "pdfOnly": "Only PDF files are allowed.",
+    "uploadFirst": "Upload your CV first.",
+    "pageTitle": "Public page",
+    "statusPublished": "Published: anyone with the link can see it.",
+    "statusHidden": "Not published: only you can see this page.",
+    "hiddenHint": "Tick \"Publish\" and save to make it public.",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "slug": "Address",
+    "slugHint": "3–40 lowercase letters, numbers and hyphens.",
+    "slugInvalid": "Use 3–40 lowercase letters, numbers and hyphens (not at the start or end).",
+    "slugTaken": "This address is already taken.",
+    "publish": "Publish",
+    "publishHint": "Anyone with the link can view and download your CV, without logging in.",
+    "deleteTitle": "Delete CV",
+    "deleteText": "Deletes the file and the public page.",
+    "deleteConfirm": "Delete your CV and its public page?",
+    "deleteButton": "Delete CV",
+    "publicTitle": "{name} · CV",
+    "publicDescription": "Curriculum vitae of {name}.",
+    "curriculum": "Curriculum vitae",
+    "open": "Open PDF",
+    "download": "Download PDF",
+    "mobileHint": "Open the CV in your PDF viewer or download it.",
+    "updated": "Updated {date, date, long}",
+    "previewBanner": "Preview: this page is not published yet, so only you can see it.",
+    "previewManage": "Manage your CV"
   }
 }
