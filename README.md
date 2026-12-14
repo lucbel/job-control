@@ -11,6 +11,7 @@ The plan is in [docs/plan.md](docs/plan.md). The code and all documentation are 
 - Process properties: company, role, offer link, location, contract type (freelance with a daily rate range, or contract with an annual gross salary range; offers usually give a min–max), full time or partial, remote / hybrid / on-site (with on-site days), optional contract start and end dates, priority, interest, source, notes.
 - Inside a process: change status (with a note and a history), interviews, feedback, contacts, documents (CV, cover letter, job description, other), timeline.
 - Documents: 10 MB per file, 100 MB per user, content type checked from the file bytes, downloads only for the owner.
+- Public CV ("My CV"): each user can upload a CV as a PDF and publish it at `/cv/<address>`, visible without logging in (embedded on desktop, open or download on phones). Unpublished CVs are only visible to their owner, as a preview. The CV counts towards the storage quota.
 - Calendar of upcoming interviews, companies list, settings (language, default currency, billable days per year), CSV export.
 - Languages: English, Spanish and French, for the whole UI, emails, validation messages, dates and money.
 
@@ -74,6 +75,7 @@ npx playwright install --with-deps chromium     # browser for the tests (asks fo
 | Processes | Validation of every field (contract/freelance pay, hybrid days, URLs, enums, currency, dates, company) | Validation keeps input, contract and freelance processes, annual equivalent, new company from the form, reuse of an existing company (from the list or by name), list filters and search, edit, archive, final status closes, delete |
 | Inside a process | Status, interview, feedback and contact validation; local time zone conversion | Interview in local time and the "move to Interviewing" suggestion, status change with comment and history, feedback, contacts |
 | Documents | Content check by file signature (real vs. disguised files) | Upload, rejection of a fake PDF, download with `nosniff`, no download or upload by another user |
+| Public CV | Address (slug) rules and making one from a name | PDF only, owner-only preview, publish, public page and PDF without login, change of address, address taken by another user, replace, delete |
 | Other pages | Money formatting, CSV escaping (formula injection) | Calendar, companies, settings (billable days change the annual equivalent), CSV export, admin page only for admins |
 | Security | | Users only see their own processes (pages, edit, export) |
 | Languages | Every language has the same keys and placeholders as English, Accept-Language detection, translated validation messages, money and dates per language | Browser language (and English fallback), language picker on the login page, sign-up and reset emails in the user's language, settings change, account language wins on another device |

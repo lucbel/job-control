@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contactSchema, feedbackSchema, interviewSchema, NEW_COMPANY, processSchema, settingsSchema, SOURCE_SUGGESTIONS, statusChangeSchema } from "@/lib/validation";
+import { contactSchema, CV_SLUG_PATTERN, cvSettingsSchema, slugify, feedbackSchema, interviewSchema, NEW_COMPANY, processSchema, settingsSchema, SOURCE_SUGGESTIONS, statusChangeSchema } from "@/lib/validation";
 
 const COMPANY_ID = "6f1c2c8e-8f43-4f0e-9a43-3a3f2a1b9c10";
 const base = {
@@ -130,5 +130,24 @@ describe("process source", () => {
     expect(SOURCE_SUGGESTIONS).toContain("Welcome to the Jungle");
     const parsed = processSchema.parse({ ...base, source: "Welcome to the Jungle" });
     expect(parsed.source).toBe("Welcome to the Jungle");
+  });
+});
+
+describe("public CV", () => {
+  it("makes slugs from names", () => {
+    expect(slugify("Rodrigo Durán")).toBe("rodrigo-duran");
+    expect(slugify("  José  María  ")).toBe("jose-maria");
+    expect(slugify("Al")).toBe("cv-al");
+    expect(slugify("李")).toBe("cv-me");
+    expect(slugify("a".repeat(60))).toHaveLength(40);
+    for (const s of ["Rodrigo Durán", "Al", "李", "x-".repeat(30)]) expect(slugify(s)).toMatch(CV_SLUG_PATTERN);
+  });
+
+  it("validates the address and the publish flag", () => {
+    expect(cvSettingsSchema.parse({ slug: "Rodrigo-CV", published: "on" })).toEqual({ slug: "rodrigo-cv", published: true });
+    expect(cvSettingsSchema.parse({ slug: "rodrigo" })).toEqual({ slug: "rodrigo", published: false });
+    for (const slug of ["ab", "-rodrigo", "rodrigo-", "rod rigo", "rodrigo/../x", "a".repeat(41)]) {
+      expect(cvSettingsSchema.safeParse({ slug }).success, slug).toBe(false);
+    }
   });
 });

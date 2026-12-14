@@ -156,8 +156,11 @@ export async function listUpcomingInterviews(userId: string, from: Date) {
 }
 
 export async function storageUsedBytes(userId: string) {
+  // Process documents plus the public CV, if any.
   const [row] = await db
-    .select({ total: sql<number>`coalesce(sum(${attachment.sizeBytes}), 0)::bigint` })
+    .select({
+      total: sql<number>`coalesce(sum(${attachment.sizeBytes}), 0)::bigint + coalesce((select "public_cv"."size_bytes" from "public_cv" where "public_cv"."user_id" = ${userId}), 0)`,
+    })
     .from(attachment)
     .where(eq(attachment.userId, userId));
   return Number(row?.total ?? 0);

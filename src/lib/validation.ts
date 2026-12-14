@@ -154,6 +154,27 @@ export const settingsSchema = z.object({
   billableDaysPerYear: z.coerce.number().int().min(1).max(366),
 });
 
+/** Public CV address (/cv/<slug>): 3–40 lowercase letters, digits and hyphens, not starting or ending with a hyphen. */
+export const CV_SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/;
+
+export const cvSettingsSchema = z.object({
+  slug: z.string().trim().toLowerCase().regex(CV_SLUG_PATTERN),
+  published: z.preprocess((v) => v === "on" || v === "true" || v === true, z.boolean()),
+});
+
+/** Turns a name into a CV slug candidate ("Rodrigo Durán" -> "rodrigo-duran"). */
+export function slugify(input: string) {
+  const s = input
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40)
+    .replace(/-+$/g, "");
+  return s.length >= 3 ? s : `cv-${s || "me"}`.replace(/-+$/g, "");
+}
+
 export type FormState = { error?: string; fieldErrors?: Record<string, string[] | undefined>; ok?: boolean };
 
 /**

@@ -34,7 +34,8 @@
     "companies": "Entreprises",
     "settings": "Paramètres",
     "admin": "Admin",
-    "sections": "Sections"
+    "sections": "Sections",
+    "myCv": "Mon CV"
   },
   "enums": {
     "status": {
@@ -415,5 +416,42 @@
     "resetSubject": "Réinitialisez votre mot de passe job-control",
     "resetIntro": "Quelqu’un a demandé à réinitialiser le mot de passe de votre compte job-control. Ouvrez ce lien pour en choisir un nouveau :",
     "resetOutro": "Si vous n’êtes pas à l’origine de cette demande, vous pouvez ignorer cet e-mail."
+  },
+  "cv": {
+    "title": "Mon CV",
+    "intro": "Importez votre CV en PDF et partagez-le sur une page publique.",
+    "uploadTitle": "Importer votre CV",
+    "replaceTitle": "Votre CV",
+    "current": "Fichier actuel : {name} ({size}), mis à jour le {date}.",
+    "file": "Fichier PDF",
+    "fileHint": "PDF uniquement, jusqu’à {max} Mo.",
+    "replace": "Remplacer",
+    "pdfOnly": "Seuls les fichiers PDF sont acceptés.",
+    "uploadFirst": "Importez d’abord votre CV.",
+    "pageTitle": "Page publique",
+    "statusPublished": "Publié : toute personne disposant du lien peut le voir.",
+    "statusHidden": "Non publié : vous seul pouvez voir cette page.",
+    "hiddenHint": "Cochez « Publier » et enregistrez pour le rendre public.",
+    "copy": "Copier le lien",
+    "copied": "Copié",
+    "slug": "Adresse",
+    "slugHint": "3 à 40 lettres minuscules, chiffres et tirets.",
+    "slugInvalid": "Utilisez 3 à 40 lettres minuscules, chiffres et tirets (pas au début ni à la fin).",
+    "slugTaken": "Cette adresse est déjà prise.",
+    "publish": "Publier",
+    "publishHint": "Toute personne disposant du lien pourra voir et télécharger votre CV sans se connecter.",
+    "deleteTitle": "Supprimer le CV",
+    "deleteText": "Supprime le fichier et la page publique.",
+    "deleteConfirm": "Supprimer votre CV et sa page publique ?",
+    "deleteButton": "Supprimer le CV",
+    "publicTitle": "{name} · CV",
+    "publicDescription": "Curriculum vitae de {name}.",
+    "curriculum": "Curriculum vitae",
+    "open": "Ouvrir le PDF",
+    "download": "Télécharger le PDF",
+    "mobileHint": "Ouvrez le CV dans votre lecteur PDF ou téléchargez-le.",
+    "updated": "Mis à jour le {date, date, long}",
+    "previewBanner": "Aperçu : cette page n’est pas encore publiée, vous seul pouvez la voir.",
+    "previewManage": "Gérer votre CV"
   }
 }
